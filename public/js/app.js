@@ -99,15 +99,15 @@ function dispatchBrowserNotification(notif) {
       .then((reg) =>
         reg.showNotification(notif.title, {
           body,
-          icon: '/assets/icon-192.png',
-          badge: '/assets/icon-192.png',
+          icon: './assets/icon-192.png',
+          badge: './assets/icon-192.png',
           tag: notif.id
         })
       )
       .catch(() => {});
   } else {
     try {
-      new Notification(notif.title, { body, icon: '/assets/icon-192.png' });
+      new Notification(notif.title, { body, icon: './assets/icon-192.png' });
     } catch {
       // Fallback already handled via in-app toast & inbox
     }
@@ -493,7 +493,7 @@ installBtn?.addEventListener('click', async () => {
 // Service Worker registration
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
