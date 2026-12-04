@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2F5D50" />
+    <meta
+      name="description"
+      content="Fundación Alma: aplicación móvil de apoyo psicológico profesional con motor web multiagente de IA, registro de usuarios, notificaciones de seguimiento, diario emocional, ejercicios guiados y respaldo en Google Drive."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Fundación Alma" />
+    <title>Fundación Alma · Acompañamiento Psicológico</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <!-- Hanakura-Inspired Zen Landing + Registration Sanctuary -->
+    <section id="auth-screen" class="zen-landing" hidden aria-label="Bienvenida a Fundación Alma">
+      <!-- 1. Floating Zen Split-Screen Card (Above the Fold) -->
+      <div id="inicio" class="zen-stage">
+        <div class="zen-split-card">
+          <!-- Left 45%: Matte Cream Zen Form -->
+          <div class="zen-form-pane">
+            <div class="zen-form-top">
+              <a href="#inicio" class="zen-brand" aria-label="Fundación Alma">
+                <svg class="zen-petal-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <g fill="#E985A2">
+                    <ellipse cx="14" cy="6.2" rx="3.1" ry="5" />
+                    <ellipse cx="21.4" cy="11.6" rx="3.1" ry="5" transform="rotate(72 21.4 11.6)" />
+                    <ellipse cx="18.6" cy="20.4" rx="3.1" ry="5" transform="rotate(144 18.6 20.4)" />
+                    <ellipse cx="9.4" cy="20.4" rx="3.1" ry="5" transform="rotate(216 9.4 20.4)" />
+                    <ellipse cx="6.6" cy="11.6" rx="3.1" ry="5" transform="rotate(288 6.6 11.6)" />
+                  </g>
+                  <circle cx="14" cy="14" r="2.2" fill="#9A3B5D" />
+                </svg>
+                <span class="zen-wordmark">Fundación Alma</span>
+              </a>
+              <button type="button" class="zen-sos-pill" id="landing-nav-sos" title="Líneas de emergencia 24/7">
+                SOS 24/7
+              </button>
+            </div>
+
+            <!-- Generous Zen Breathing Space + Bottom-Anchored Form Stack -->
+            <div class="zen-form-stack">
+              <div id="zen-auth-header">
+                <h1 class="zen-heading" id="zen-heading-text">Crear cuenta</h1>
+                <p class="zen-subcopy" id="zen-subcopy-text">
+                  Crea tu espacio confidencial y encuentra una forma más serena de atravesar cada día.
+                </p>
+              </div>
+
+              <!-- Registration Form (Default, matching Hanakura simplicity) -->
+              <form id="register-form" class="zen-form">
+                <input
+                  type="text"
+                  id="reg-name"
+                  class="zen-input"
+                  placeholder="Nombre completo"
+                  aria-label="Nombre completo"
+                  autocomplete="name"
+                  required
+                />
+
+                <input
+                  type="email"
+                  id="reg-email"
+                  class="zen-input"
+                  placeholder="Correo electrónico"
+                  aria-label="Correo electrónico"
+                  autocomplete="email"
+                  required
+                />
+
+                <div class="zen-pass-row">
+                  <input
+                    type="password"
+                    id="reg-password"
+                    class="zen-input"
+                    placeholder="Crear contraseña (mín. 8 caracteres)"
+                    aria-label="Crear contraseña"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                  />
+                  <button type="button" class="zen-pass-toggle" data-toggle-pass="reg-password">Ver</button>
+                </div>
+
+                <input
+                  type="password"
+                  id="reg-password-confirm"
+                  class="zen-input"
+                  placeholder="Confirmar contraseña"
+                  aria-label="Confirmar contraseña"
+                  minlength="8"
+                  autocomplete="new-password"
+                  required
+                />
+
+                <label class="zen-consent">
+                  <input type="checkbox" id="reg-consent" checked required />
+                  <span>Acepto el espacio confidencial y el aviso clínico de Fundación Alma</span>
+                </label>
+
+                <div id="register-error" class="auth-error" hidden role="alert"></div>
+
+                <button type="submit" class="zen-cta-btn" id="register-submit-btn">
+                  Crear cuenta
+                </button>
+              </form>
+
+              <!-- Login Form (Toggled smoothly via footer link) -->
+              <form id="login-form" class="zen-form" hidden>
+                <input
+                  type="email"
+                  id="login-email"
+                  class="zen-input"
+                  placeholder="Correo electrónico"
+                  aria-label="Correo electrónico"
+                  autocomplete="email"
+                  required
+                />
+
+                <div class="zen-pass-row">
+                  <input
+                    type="password"
+                    id="login-password"
+                    class="zen-input"
+                    placeholder="Tu contraseña"
+                    aria-label="Contraseña"
+                    autocomplete="current-password"
+                    required
+                  />
+                  <button type="button" class="zen-pass-toggle" data-toggle-pass="login-password">Ver</button>
+                </div>
+
+                <div id="login-error" class="auth-error" hidden role="alert"></div>
+
+                <button type="submit" class="zen-cta-btn" id="login-submit-btn">
+                  Iniciar sesión
+                </button>
+              </form>
+
+              <div class="zen-divider">
+                <span>o descubre Fundación Alma</span>
+              </div>
+
+              <div class="zen-quick-row">
+                <a href="#como-acompanamos" class="zen-quick-btn">Cómo ayuda</a>
+                <a href="#historias" class="zen-quick-btn">Historias</a>
+                <button type="button" class="zen-quick-btn" id="auth-sos-btn">Ayuda SOS</button>
+              </div>
+
+              <p class="zen-switch-line" id="zen-switch-register">
+                ¿Ya tienes una cuenta?
+                <button type="button" class="zen-switch-link" id="tab-login" data-auth-mode="login">
+                  Iniciar sesión
+                </button>
+              </p>
+
+              <p class="zen-switch-line" id="zen-switch-login" hidden>
+                ¿Primera vez en Fundación Alma?
+                <button type="button" class="zen-switch-link" id="tab-register" data-auth-mode="register">
+                  Crear cuenta
+                </button>
+              </p>
+            </div>
+          </div>
+
+          <!-- Right 55%: Interactive Zen Pond Sanctuary -->
+          <div class="zen-scene-pane" aria-label="Santuario visual interactivo de Fundación Alma">
+            <img
+              src="/assets/zen-pond.jpg"
+              alt="Estanque zen al amanecer con flor de cerezo y linterna cálida"
+              class="zen-scene-img"
+            />
+            <canvas id="zen-pond-canvas" class="zen-pond-canvas" aria-hidden="true"></canvas>
+            <div class="zen-scene-caption">
+              <span class="zen-scene-wordmark">Fundación Alma</span>
+              <button type="button" class="zen-audio-pill" id="zen-audio-toggle" aria-pressed="false">
+                <span class="zen-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="zen-audio-label">Sonido del estanque · Activar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <a href="#como-acompanamos" class="zen-scroll-hint">
+          Conoce cómo acompañamos e historias que inspiran ↓
+        </a>
+      </div>
+
+      <!-- 2. Editorial Pillars (Unified Hanakura Blush & Cream Palette) -->
+      <section id="como-acompanamos" class="zen-section">
+        <div class="zen-container">
+          <div class="zen-section-head">
+            <span class="zen-eyebrow">Acompañamiento sereno y profesional</span>
+            <h2>Un refugio moderno para tu mente, tus emociones y tus decisiones</h2>
+            <p>
+              Escucha inmediata 24/7 para momentos de alto estrés, depresión, tristeza o dilemas en tus vínculos — con respaldo real de psicólogos humanos y resguardo privado en Google Drive.
+            </p>
+          </div>
+
+          <div class="zen-pillars-grid">
+            <article class="zen-pillar-card">
+              <div class="zen-pillar-index">01</div>
+              <h3>Conversaciones naturales que llegan al fondo</h3>
+              <p>
+                Habla sin etiquetas ni juicios sobre ansiedad, desánimo o conflictos que atraviesas con tu pareja. La charla fluye contigo hasta destrabar lo que realmente duele.
+              </p>
+            </article>
+
+            <article class="zen-pillar-card">
+              <div class="zen-pillar-index">02</div>
+              <h3>Claridad para decidir en paz</h3>
+              <p>
+                Respiración guiada 4-7-8, anclaje sensorial 5-4-3-2-1 y herramientas prácticas de orden mental para dejar de decidir desde la urgencia o el cansancio.
+              </p>
+            </article>
+
+            <article class="zen-pillar-card">
+              <div class="zen-pillar-index">03</div>
+              <h3>Seguimiento y palabra de aliento</h3>
+              <p>
+                Notificaciones cálidas que preguntan cómo estás según tu estado emocional y, si lo deseas, breves pasajes bíblicos de consuelo justo cuando más resuenan.
+              </p>
+            </article>
+
+            <article class="zen-pillar-card">
+              <div class="zen-pillar-index">04</div>
+              <h3>Puente real con psicólogos humanos</h3>
+              <p>
+                Agenda con especialistas colegiados de Fundación Alma cuando necesites continuidad clínica, compartiendo un resumen anónimo solo si tú lo autorizas.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Illustrative Testimonials (Hanakura Matte Cream Editorial Cards) -->
+      <section id="historias" class="zen-section zen-section--soft">
+        <div class="zen-container">
+          <div class="zen-section-head">
+            <span class="zen-eyebrow">Bienestar y toma de decisiones</span>
+            <h2>Historias de quienes encontraron calma y un nuevo comienzo</h2>
+            <p>
+              Testimonios ilustrativos inspirados en procesos reales de alivio emocional, comunicación en pareja y decisiones conscientes en Fundación Alma.
+            </p>
+          </div>
+
+          <div class="zen-testimonials-grid">
+            <article class="zen-testimonial-card">
+              <span class="zen-outcome-chip">Claridad frente al alto estrés</span>
+              <blockquote class="zen-quote">
+                «Llevaba meses tomando decisiones desde el agotamiento y la ansiedad. Conversar aquí por las noches me devolvió el sueño, ordenó mi cabeza y me dio serenidad para poner límites sanos en mi trabajo.»
+              </blockquote>
+              <div class="zen-author">
+                <div class="zen-avatar" style="background:#9A3B5D;">AM</div>
+                <div>
+                  <div class="zen-author-name">Andrea M., 31 años</div>
+                  <div class="zen-author-meta">Arquitecta · Atención IA y Respiración 4-7-8</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="zen-testimonial-card">
+              <span class="zen-outcome-chip">Vínculos más sanos y decisiones serenas</span>
+              <blockquote class="zen-quote">
+                «Atravesaba mucha tensión y distancia con mi pareja y no sabía cómo empezar a hablarlo. La charla fluyó tan natural que entendí qué me dolía de fondo, conversamos sin discutir y tomamos decisiones mucho más maduras.»
+              </blockquote>
+              <div class="zen-author">
+                <div class="zen-avatar" style="background:#141212;">CR</div>
+                <div>
+                  <div class="zen-author-name">Carlos R., 37 años</div>
+                  <div class="zen-author-meta">Emprendedor · Escucha empática y Diario emocional</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="zen-testimonial-card">
+              <span class="zen-outcome-chip">Sostén en momentos de tristeza</span>
+              <blockquote class="zen-quote">
+                «En mis días más difíciles de desánimo, recibir una notificación preguntándome cómo seguía —con una palabra de aliento justo a tiempo— me sostuvo. Después agendé con una psicóloga de Fundación Alma sintiéndome comprendida.»
+              </blockquote>
+              <div class="zen-author">
+                <div class="zen-avatar" style="background:#6E4B5E;">LV</div>
+                <div>
+                  <div class="zen-author-name">Lucía V., 26 años</div>
+                  <div class="zen-author-meta">Posgrado · Seguimiento y derivación clínica</div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="zen-bottom-cta">
+            <div>
+              <h3>Empieza tu mañana con más calma</h3>
+              <p>Tu cuenta confidencial toma menos de un minuto y se resguarda con contraseña cifrada.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="zen-cta-btn" style="width:auto; padding:12px 24px;" id="bottom-go-register">
+                Crear mi cuenta ahora
+              </button>
+              <button type="button" class="zen-quick-btn" style="padding:12px 18px;" id="footer-sos-btn">
+                Líneas de emergencia 24/7
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="zen-footer">
+        <div class="zen-container zen-footer-inner">
+          <span class="zen-wordmark" style="font-size:1rem;">Fundación Alma</span>
+          <span>Acompañamiento psicológico con IA y psicólogos humanos · No sustituye diagnóstico ni atención médica de urgencia.</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Main Authenticated App Shell -->
+    <div id="app-shell" class="app-shell" hidden>
+      <!-- Desktop / Tablet Side Rail -->
+      <aside class="side-rail" aria-label="Navegación principal">
+        <div class="brand-lockup">
+          <img
+            src="/assets/logo.jpg"
+            alt="Emblema de Fundación Alma"
+            class="brand-logo"
+            width="44"
+            height="44"
+          />
+          <div>
+            <div class="brand-name">Fundación Alma</div>
+            <div class="brand-sub">Cuidado Psicológico</div>
+          </div>
+        </div>
+
+        <nav class="rail-nav">
+          <button class="nav-item active" data-view="chat" id="rail-nav-chat">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </span>
+            <span>Atención IA</span>
+          </button>
+
+          <button class="nav-item" data-view="journal" id="rail-nav-journal">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+            </span>
+            <span>Diario Emocional</span>
+          </button>
+
+          <button class="nav-item" data-view="exercises" id="rail-nav-exercises">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span>Ejercicios Guiados</span>
+          </button>
+
+          <button class="nav-item" data-view="directory" id="rail-nav-directory">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span>Psicólogos</span>
+          </button>
+
+          <button class="nav-item" data-view="notifications" id="rail-nav-notifications">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </span>
+            <span style="flex:1;">Seguimiento</span>
+            <span class="notif-badge" id="rail-notif-badge" hidden>0</span>
+          </button>
+
+          <div class="rail-divider" id="rail-admin-divider" hidden></div>
+
+          <button class="nav-item nav-item--admin" data-view="admin" id="rail-nav-admin" hidden>
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </span>
+            <span>Panel Fundación</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <div class="user-account-card">
+            <div class="user-account-info">
+              <div class="user-account-name" id="rail-user-name">Usuario</div>
+              <div class="user-account-email" id="rail-user-email">correo@ejemplo.com</div>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="rail-logout-btn" title="Cerrar sesión">
+              Salir
+            </button>
+          </div>
+
+          <div class="engine-status-card" id="rail-engine-status">
+            <div class="engine-status-label">Motor Web · Drive Sync</div>
+            <div class="engine-status-value" id="rail-engine-name">Cargando…</div>
+          </div>
+
+          <button class="sos-button sos-button--full" id="rail-sos-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Ayuda Urgente · SOS</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="main-column">
+        <!-- Mobile Top Bar -->
+        <header class="mobile-header">
+          <div class="mobile-brand">
+            <img
+              src="/assets/logo.jpg"
+              alt="Fundación Alma"
+              class="brand-logo brand-logo--sm"
+              width="34"
+              height="34"
+            />
+            <div>
+              <div class="brand-name brand-name--sm">Fundación Alma</div>
+              <div class="mobile-subtitle" id="mobile-view-subtitle">Motor de Atención Multiagente</div>
+            </div>
+          </div>
+          <div class="mobile-header-actions">
+            <button class="icon-btn" data-view="notifications" id="mobile-notif-btn" type="button" title="Notificaciones de seguimiento" style="position:relative;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="notif-badge notif-badge--dot" id="mobile-notif-badge" hidden>0</span>
+            </button>
+            <button class="icon-btn" id="mobile-logout-btn" type="button" title="Cerrar sesión">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+            <button class="icon-btn" id="install-pwa-btn" type="button" hidden title="Instalar app en celular">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="sos-button sos-button--compact" id="mobile-sos-btn" type="button">
+              <span>SOS</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Clinical Transparency Notice -->
+        <div class="clinical-banner" id="clinical-banner" role="note">
+          <p>
+            <strong>Espacio confidencial de Fundación Alma.</strong> Los agentes de IA brindan orientación profesional 24/7 ante estrés, tristeza o depresión; no reemplazan diagnóstico ni atención médica de urgencia.
+          </p>
+          <button class="banner-close" id="dismiss-banner-btn" type="button" aria-label="Entendido">
+            Entendido
+          </button>
+        </div>
+
+        <!-- Dynamic Active View Container -->
+        <main id="view-container" class="view-container" aria-live="polite"></main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="bottom-nav" aria-label="Navegación móvil">
+          <button class="bottom-nav-item active" data-view="chat" id="mob-nav-chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>Atención</span>
+          </button>
+          <button class="bottom-nav-item" data-view="journal" id="mob-nav-journal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Diario</span>
+          </button>
+          <button class="bottom-nav-item" data-view="exercises" id="mob-nav-exercises">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>Ejercicios</span>
+          </button>
+          <button class="bottom-nav-item" data-view="directory" id="mob-nav-directory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span>Psicólogos</span>
+          </button>
+          <button class="bottom-nav-item" data-view="notifications" id="mob-nav-notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Seguimiento</span>
+          </button>
+          <button class="bottom-nav-item" data-view="admin" id="mob-nav-admin" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Panel</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Emergency SOS Modal Sheet -->
+    <div id="sos-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="sos-title">
+      <div class="modal-sheet modal-sheet--crisis">
+        <div class="modal-header">
+          <div>
+            <span class="crisis-kicker">Protocolo Faro · Atención Inmediata</span>
+            <h2 id="sos-title">No estás solo. Hay ayuda humana ahora mismo.</h2>
+          </div>
+          <button class="modal-close" id="close-sos-modal" type="button" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <p class="modal-lead">
+          Si sientes que podrías hacerte daño, estás en peligro físico o atraviesas una crisis insoportable, comunícate de inmediato con una línea gratuita 24/7 o solicita contacto prioritario con la guardia clínica de Fundación Alma.
+        </p>
+
+        <div class="crisis-escalate-box">
+          <h3>Solicitar contacto de psicólogo de guardia (Fundación Alma)</h3>
+          <form id="sos-escalate-form" class="inline-form">
+            <input
+              type="text"
+              id="sos-contact-input"
+              placeholder="Teléfono, WhatsApp o correo de contacto"
+              required
+            />
+            <button type="submit" class="btn btn--crisis" id="sos-escalate-submit">
+              Pedir ayuda prioritaria
+            </button>
+          </form>
+          <div id="sos-escalate-feedback" class="form-feedback" hidden></div>
+        </div>
+
+        <h3 class="modal-section-title">Líneas gratuitas de emergencia y salud mental</h3>
+        <div id="sos-lines-list" class="crisis-lines-grid"></div>
+      </div>
+    </div>
+
+    <!-- Generic Modal Container (Booking / Triage Summary) -->
+    <div id="app-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+      <div class="modal-sheet" id="app-modal-content"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
