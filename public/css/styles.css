@@ -3597,3 +3597,43 @@ html {
     height: 11px;
   }
 }
+
+
+/* ==========================================================================
+   iOS Safari & Android Mobile PWA Native Polish
+   ========================================================================== */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+.mobile-header {
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  height: calc(var(--mobile-header-height) + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select,
+  .zen-input,
+  .text-input,
+  .text-area,
+  .select-input,
+  .chat-input {
+    font-size: 16px;
+  }
+
+  .zen-stage {
+    padding: max(14px, env(safe-area-inset-top, 0px)) 12px 24px;
+  }
+
+  .zen-cta-btn,
+  .btn,
+  .zen-quick-btn,
+  .nav-item,
+  .bottom-nav-item {
+    min-height: 44px;
+  }
+}

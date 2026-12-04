@@ -81,6 +81,16 @@ class CalmingSoundEngine {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    // iOS Safari Web Audio unlock pulse
+    try {
+      const buf = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch {
+      // Ignore if already unlocked
+    }
   }
 
   createPinkNoiseBuffer(seconds = 4) {
