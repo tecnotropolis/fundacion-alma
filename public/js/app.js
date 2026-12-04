@@ -176,6 +176,11 @@ function navigate(viewName) {
     dispatchBrowserNotification
   };
 
+  const clinicalBanner = document.getElementById('clinical-banner');
+  if (clinicalBanner && localStorage.getItem('alma_banner_dismissed') !== '1') {
+    clinicalBanner.hidden = viewName === 'chat';
+  }
+
   if (viewName === 'chat') renderChatView(viewContainer, ctx);
   else if (viewName === 'journal') renderJournalView(viewContainer, ctx);
   else if (viewName === 'exercises') renderExercisesView(viewContainer, ctx);

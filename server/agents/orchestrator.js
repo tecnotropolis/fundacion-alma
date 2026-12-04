@@ -1,16 +1,20 @@
 import { analyzeMessageSafetyAndIntent } from './crisisDetector.js';
 import { generateAgentResponse } from '../providers/llmProvider.js';
-import { pickRelevantScripture } from './scriptureLibrary.js';
+import { runClinicalConsultation } from './clinicalEngine.js';
 
 /**
- * Multi-Agent Orchestrator for Fundación Alma.
- * Coordinates safety screening, specialist handoffs, UI action recommendations,
- * optional relevant scripture reflections, and anonymized clinical summaries.
+ * Unified Clinical Consultation Orchestrator for Fundación Alma.
+ * Delivers a calm, cohesive 1-on-1 psychologist consultation experience:
+ * - Always runs deterministic crisis safety screening first
+ * - Uses stateful multi-turn clinical consultation engine in built-in mode
+ * - Uses full clinical psychologist prompt when Google Gemini or OpenAI is configured
+ * - Keeps UI tool suggestions subtle, contextual, and never spammy
  */
 
 export async function processUserMessage({
   session,
   userText,
+  userName = '',
   forcedAgentId,
   shareLatestMood,
   latestMood,
@@ -18,33 +22,45 @@ export async function processUserMessage({
   agents,
   aiConfig
 }) {
-  const analysis = analyzeMessageSafetyAndIntent(userText);
-  const enabledAgents = agents.filter((a) => a.enabled);
-  const findAgent = (id) =>
-    enabledAgents.find((a) => a.id === id) ||
-    agents.find((a) => a.id === id) ||
-    agents[0];
+  // Always compute stateful clinical consultation analysis & subtle contextual tools
+  const clinical = runClinicalConsultation({
+    session,
+    userText,
+    userName,
+    includeSpiritualReflections
+  });
 
-  const previousAgentId = session.activeAgentId || 'triage';
-  let targetAgentId = previousAgentId;
+  const provider = aiConfig?.provider || 'demo';
+  const hasExternalKey =
+    (provider === 'gemini' && Boolean(aiConfig.geminiApiKey || process.env.GEMINI_API_KEY)) ||
+    (provider === 'openai' && Boolean(aiConfig.openaiApiKey || process.env.OPENAI_API_KEY));
 
-  // Priority 1: Crisis safety protocol ALWAYS overrides everything
-  if (analysis.isCrisis) {
-    targetAgentId = 'crisis';
-  } else if (forcedAgentId && enabledAgents.some((a) => a.id === forcedAgentId)) {
-    // Priority 2: User explicitly switched specialist agent
-    targetAgentId = forcedAgentId;
-  } else if (analysis.suggestedAgent && enabledAgents.some((a) => a.id === analysis.suggestedAgent)) {
-    // Priority 3: Automatic clinical routing from triage or clear topic shift
-    if (previousAgentId === 'triage' || previousAgentId === 'crisis' || analysis.riskLevel === 'moderate') {
-      targetAgentId = analysis.suggestedAgent;
-    }
+  // Resolve underlying specialist profile (keeps admin KPI analytics accurate)
+  const targetAgentId = clinical.analysis.isCrisis
+    ? 'crisis'
+    : forcedAgentId || clinical.agentId || 'triage';
+  const matchedAgent = agents.find((a) => a.id === targetAgentId) || agents[0];
+
+  // If no external LLM key is configured, return the rich stateful clinical consultation directly
+  if (provider === 'demo' || !hasExternalKey) {
+    return {
+      agent: {
+        ...matchedAgent,
+        name: clinical.agentName,
+        role: clinical.agentRole
+      },
+      previousAgentId: session.activeAgentId || 'triage',
+      handoffOccurred: false,
+      analysis: clinical.analysis,
+      replyText: clinical.replyText,
+      usedProvider: 'demo',
+      fallbackUsed: provider !== 'demo',
+      fallbackReason: null,
+      uiActions: clinical.uiActions
+    };
   }
 
-  const targetAgent = findAgent(targetAgentId);
-  const handoffOccurred = targetAgent.id !== previousAgentId;
-
-  // Build updated history snapshot for LLM
+  // External LLM mode (Google Gemini / OpenAI): full professional psychologist persona
   const historyWithUser = [
     ...session.messages,
     {
@@ -54,139 +70,45 @@ export async function processUserMessage({
     }
   ];
 
+  const psychologistProfile = {
+    ...matchedAgent,
+    name: clinical.agentName,
+    role: clinical.agentRole,
+    systemPrompt: `Eres la Dra. Sofía, psicóloga clínica profesional de Fundación Alma atendiendo una consulta individual real en español.
+Tu forma de conversar debe sentirse genuinamente humana, cálida, serena, empática y profesional — nunca como un bot ni con listas robóticas repetitivas:
+1. Escucha activamente y retoma detalles concretos de lo que la persona te acaba de decir (personas, emociones, tiempo que lleva así).
+2. Desarrolla una consulta real progresiva: valida primero cómo se siente, haz 1 sola pregunta profunda y natural que ayude a explorar el fondo, y cuando la persona pida orientación o ya tengas suficiente contexto, ofrece pautas psicológicas claras, compasivas y accionables.
+3. Si surge un conflicto con su pareja, acompáñalo de forma totalmente orgánica conforme fluye la charla (NUNCA digas que es "terapia de pareja") ayudando a ir al núcleo emocional, mejorar la comunicación y tomar decisiones sanas.
+4. Responde en párrafos naturales y fáciles de leer (2 a 3 párrafos breves). Recuerda que eres acompañamiento de IA de Fundación Alma y no sustituyes diagnóstico médico ni urgencias.`
+  };
+
   const llmResult = await generateAgentResponse({
     config: aiConfig,
-    agent: targetAgent,
+    agent: psychologistProfile,
     userMessage: userText,
     history: historyWithUser,
-    analysis,
+    analysis: clinical.analysis,
     latestMood: shareLatestMood ? latestMood : null,
     includeSpiritualReflections,
-    handoffOccurred
+    handoffOccurred: false
   });
 
-  // Determine contextual interactive exercise & calming soundscape recommendations
-  let recommendedExercise = null;
-  let recommendedSoundscape = null;
-  const lower = userText.toLowerCase();
-
-  if (targetAgent.id === 'anxiety' || analysis.detectedSignals.includes('ansiedad_estres')) {
-    if (lower.includes('dormir') || lower.includes('insomnio') || lower.includes('noche') || lower.includes('madrugada')) {
-      recommendedExercise = {
-        id: 'breathing',
-        title: 'Respiración Guiada 4-7-8',
-        duration: '3 min',
-        subtitle: 'Prepara tu cuerpo y pulso para descansar mejor'
-      };
-      recommendedSoundscape = {
-        id: 'binaural',
-        title: 'Ondas Theta · Descanso y Sueño',
-        category: 'Frecuencia',
-        subtitle: 'Pulso suave de 6 Hz para soltar la mente antes de dormir'
-      };
-    } else if (lower.includes('respir') || lower.includes('aire') || lower.includes('pecho') || lower.includes('panico')) {
-      recommendedExercise = {
-        id: 'breathing',
-        title: 'Respiración Guiada 4-7-8',
-        duration: '3 min',
-        subtitle: 'Calma el sistema nervioso paso a paso'
-      };
-      recommendedSoundscape = {
-        id: 'ocean',
-        title: 'Olas del Mar al Alba',
-        category: 'Naturaleza',
-        subtitle: 'Vaivén lento que acompaña tu respiración'
-      };
-    } else {
-      recommendedExercise = {
-        id: 'breathing',
-        title: 'Respiración Guiada 4-7-8',
-        duration: '3 min',
-        subtitle: 'Reduce el estrés agudo en 4 ciclos suaves'
-      };
-      recommendedSoundscape = {
-        id: 'freq432',
-        title: 'Frecuencia 432 Hz · Calma Profunda',
-        category: 'Frecuencia',
-        subtitle: 'Armónicos cálidos mientras conversamos'
-      };
-    }
-  } else if (targetAgent.id === 'empathy' && !analysis.isCrisis) {
-    if (lower.includes('triste') || lower.includes('depres') || lower.includes('llor') || lower.includes('cansad')) {
-      recommendedSoundscape = {
-        id: 'rain',
-        title: 'Lluvia Suave en el Bosque',
-        category: 'Naturaleza',
-        subtitle: 'Ambiente sereno y acogedor mientras te desahogas'
-      };
-    } else if (analysis.detectedSignals.includes('vinculo_pareja')) {
-      recommendedSoundscape = {
-        id: 'freq528',
-        title: 'Frecuencia 528 Hz · Paz Interior',
-        category: 'Frecuencia',
-        subtitle: 'Acompañamiento suave para conversar con claridad'
-      };
-    }
-  } else if (targetAgent.id === 'cbt') {
-    recommendedExercise = {
-      id: 'cbt',
-      title: 'Registro de Pensamientos TCC',
-      duration: '5 min',
-      subtitle: 'Desarma pensamientos automáticos con evidencia real'
-    };
-    recommendedSoundscape = {
-      id: 'freq432',
-      title: 'Frecuencia 432 Hz · Calma Profunda',
-      category: 'Frecuencia',
-      subtitle: 'Silencia el ruido mental mientras ordenamos tus ideas'
-    };
-  }
-
-  // Attach a relevant comforting Bible passage when emotionally relevant & enabled
-  let scriptureCard = null;
-  const userTurnCount = historyWithUser.filter((m) => m.sender === 'user').length;
-  const hasEmotionalDepth =
-    analysis.detectedSignals.length > 0 ||
-    targetAgent.id === 'anxiety' ||
-    targetAgent.id === 'empathy' ||
-    targetAgent.id === 'cbt';
-
-  if (includeSpiritualReflections && !analysis.isCrisis && hasEmotionalDepth && userTurnCount % 2 === 1) {
-    scriptureCard = pickRelevantScripture({
-      agentId: targetAgent.id,
-      userText,
-      detectedSignals: analysis.detectedSignals
-    });
-  }
-
-  const offerHumanReferral =
-    analysis.isCrisis ||
-    analysis.wantsHumanReferral ||
-    (session.messages.length >= 6 && targetAgent.id !== 'triage');
-
   return {
-    agent: targetAgent,
-    previousAgentId,
-    handoffOccurred,
-    analysis,
-    replyText: llmResult.text,
+    agent: psychologistProfile,
+    previousAgentId: session.activeAgentId || 'triage',
+    handoffOccurred: false,
+    analysis: clinical.analysis,
+    replyText: llmResult.fallbackUsed ? clinical.replyText : llmResult.text,
     usedProvider: llmResult.usedProvider,
     fallbackUsed: llmResult.fallbackUsed,
     fallbackReason: llmResult.fallbackReason,
-    uiActions: {
-      showCrisisCard: analysis.isCrisis,
-      recommendedExercise,
-      recommendedSoundscape,
-      scriptureCard,
-      offerHumanReferral
-    }
+    uiActions: clinical.uiActions
   };
 }
 
 export function buildAnonymizedTriageSummary(session, latestMood) {
   const userMessages = (session?.messages || []).filter((m) => m.sender === 'user');
-  const agentsUsed = [...new Set((session?.messages || []).filter((m) => m.agentName).map((m) => `${m.agentName} (${m.agentRole})`))];
-  const signals = [...new Set((session?.signals || []))];
+  const signals = [...new Set(session?.signals || [])];
 
   const signalLabels = {
     crisis_safety_protocol: 'Activación de protocolo de crisis',
@@ -203,8 +125,8 @@ export function buildAnonymizedTriageSummary(session, latestMood) {
     generatedAt: new Date().toISOString(),
     sessionCode: `ALM-${(session?.id || '0000').slice(0, 6).toUpperCase()}`,
     messageCount: userMessages.length,
-    agentsInvolved: agentsUsed.length ? agentsUsed : ['Sofía (Recepción y Triaje)'],
-    detectedThemes: readableSignals.length ? readableSignals : ['Orientación psicológica general'],
+    agentsInvolved: ['Dra. Sofía (Consulta Psicológica IA)'],
+    detectedThemes: readableSignals.length ? readableSignals : ['Consulta psicológica general'],
     riskLevel: session?.highestRisk || 'low',
     recentMood: latestMood ? `${latestMood.label} (${latestMood.intensity}/5)` : 'No compartido',
     note:

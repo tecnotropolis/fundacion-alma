@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fundacion-alma-v12';
+const CACHE_NAME = 'fundacion-alma-v13';
 const APP_SHELL = [
   './',
   './index.html',

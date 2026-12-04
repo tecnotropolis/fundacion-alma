@@ -19,175 +19,106 @@ function formatTime(iso) {
   return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
-const CASE_SEGMENTS = [
+const EASY_STARTERS = [
   {
-    id: 'auto',
-    label: 'Conversación fluida',
-    agentId: null,
-    dot: '#255346',
-    prompts: [
-      'Estoy pasando por alto estrés y ansiedad, me cuesta descansar',
-      'Llevo días con mucha tristeza y siento síntomas de depresión',
-      'Últimamente discutimos mucho con mi pareja y siento que no me escucha',
-      'No puedo dejar de pensar en que todo saldrá mal'
-    ]
+    title: 'Ansiedad o alto estrés',
+    sub: 'Siento tensión, agobio o me cuesta descansar',
+    prompt: 'Últimamente siento mucha ansiedad y estrés, me cuesta descansar tranquilo'
   },
   {
-    id: 'anxiety',
-    label: 'Ansiedad y Estrés',
-    agentId: 'anxiety',
-    dot: '#3B6E8C',
-    prompts: [
-      'Siento el pecho apretado y necesito calmar la ansiedad ahora',
-      'No puedo dormir porque mi cabeza no para de pensar',
-      'Estoy agotado por el estrés del trabajo y no sé por dónde empezar'
-    ]
+    title: 'Tristeza o desánimo',
+    sub: 'Llevo días sintiéndome pesado o sin ganas',
+    prompt: 'Llevo días con mucha tristeza y sin ganas de hacer mis cosas'
   },
   {
-    id: 'sadness',
-    label: 'Tristeza y Depresión',
-    agentId: 'empathy',
-    dot: '#6B5B7B',
-    prompts: [
-      'Llevo varios días sin ganas de nada y con mucha tristeza',
-      'Me siento solo incluso cuando estoy rodeado de personas',
-      'Estoy atravesando una pérdida difícil y necesito desahogarme'
-    ]
+    title: 'Un conflicto personal o de pareja',
+    sub: 'Quiero ordenar lo que siento y saber cómo hablarlo',
+    prompt: 'Últimamente hemos tenido muchas discusiones con mi pareja y siento que no nos entendemos'
   },
   {
-    id: 'relationships',
-    label: 'Vínculos y Decisiones',
-    agentId: 'empathy',
-    dot: '#9A3B5D',
-    prompts: [
-      'Últimamente discutimos mucho con mi pareja y siento distancia',
-      'Me cuesta poner límites sanos sin sentir culpa después',
-      'Tengo que tomar una decisión importante y me siento bloqueado'
-    ]
-  },
-  {
-    id: 'cbt',
-    label: 'Claridad Mental (TCC)',
-    agentId: 'cbt',
-    dot: '#A6633C',
-    prompts: [
-      'Siento mucha culpa por un error y no dejo de repetirlo en mi mente',
-      'Siempre pienso que va a pasar lo peor y quiero ordenar mis ideas',
-      'Quiero trabajar un pensamiento automático que me quita la paz'
-    ]
+    title: 'Claridad para una decisión',
+    sub: 'Mi mente da vueltas y necesito ver las cosas en calma',
+    prompt: 'Tengo una decisión importante pendiente y siento mucha duda y bloqueo mental'
   }
 ];
 
 export function renderChatView(container, ctx) {
   const { state, navigate, openSosModal, showToast } = ctx;
   const session = state.activeSession;
-  const agents = state.agents || [];
-  const activeAgent =
-    agents.find((a) => a.id === session?.activeAgentId) || agents[0];
-
-  const activeSegmentId = state.activeCaseSegment || 'auto';
-  const activeSegment = CASE_SEGMENTS.find((s) => s.id === activeSegmentId) || CASE_SEGMENTS[0];
+  const msgs = session?.messages || [];
+  const isFreshSession = msgs.filter((m) => m.sender === 'user').length === 0;
   const audioState = soundEngine.getState();
 
   container.classList.add('view-container--chat');
 
-  const agentInitial = (activeAgent?.name || 'S').slice(0, 1);
-
   container.innerHTML = `
-    <section class="chat-layout" aria-label="Atención psicológica multiagente">
-      <header class="chat-top-bar">
-        <div class="active-agent-summary">
-          <div class="agent-avatar" style="background:${esc(activeAgent?.badgeColor || '#2F5D50')}">
-            ${esc(agentInitial)}
-          </div>
+    <section class="consult-room" aria-label="Sala de consulta psicológica">
+      <!-- Clean, Calm Single-Row Consultation Header -->
+      <header class="consult-header">
+        <div class="consult-doctor">
+          <div class="consult-avatar" aria-hidden="true">S</div>
           <div>
-            <h1 class="active-agent-title" id="active-agent-name">${esc(activeAgent?.name || 'Sofía')} · ${esc(activeAgent?.role || 'Recepción')}</h1>
-            <div class="active-agent-role" id="active-agent-desc">${esc(activeAgent?.description || '')}</div>
+            <h1 class="consult-doc-name">Dra. Sofía</h1>
+            <div class="consult-doc-status">
+              <span class="status-dot-online"></span>
+              <span>Consulta psicológica · Privada y confidencial</span>
+            </div>
           </div>
         </div>
 
-        <div class="chat-top-controls">
-          <select id="session-switcher" class="select-input" style="width:auto; padding:6px 10px; font-size:0.8rem;" aria-label="Cambiar conversación">
-            ${state.sessions
-              .map(
-                (s) =>
-                  `<option value="${esc(s.id)}" ${s.id === session?.id ? 'selected' : ''}>${esc(
-                    s.title
-                  )}</option>`
-              )
-              .join('')}
-          </select>
-          <button class="btn btn--secondary btn--sm" id="new-chat-btn" type="button">+ Nueva charla</button>
+        <div class="consult-header-actions">
+          <button
+            type="button"
+            class="consult-pill-btn ${audioState.isPlaying ? 'active' : ''}"
+            id="consult-calm-audio-btn"
+            title="Activar o pausar sonido relajante de fondo"
+          >
+            ${audioState.isPlaying ? '❚❚ Sonido calma' : '♪ Sonido calma'}
+          </button>
+
+          ${
+            state.sessions.length > 1
+              ? `<button type="button" class="consult-pill-btn" id="consult-history-toggle">Historial (${state.sessions.length})</button>`
+              : ''
+          }
+
+          <button type="button" class="consult-pill-btn consult-pill-btn--primary" id="new-chat-btn">
+            + Nueva consulta
+          </button>
         </div>
       </header>
 
-      <!-- Case Segments Selector -->
-      <div class="agent-strip" role="group" aria-label="Segmentos de acompañamiento por caso">
-        ${CASE_SEGMENTS.map(
-          (seg) => `
-          <button class="agent-chip ${activeSegmentId === seg.id ? 'active' : ''}" data-segment-select="${esc(seg.id)}" type="button">
-            <span class="agent-dot" style="background:${esc(seg.dot)}"></span>
-            ${esc(seg.label)}
-          </button>`
-        ).join('')}
-      </div>
-
-      <!-- Persistent Ambient Audio Mini-Bar when a nature sound or calming frequency is playing -->
-      <div class="chat-audio-bar" id="chat-audio-bar" ${audioState.isPlaying ? '' : 'hidden'}>
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-          <span class="sound-wave-dot" aria-hidden="true"></span>
-          <span style="font-size:0.8rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="chat-audio-title">
-            ${audioState.currentTrack ? esc(audioState.currentTrack.title) : ''}
-          </span>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <input type="range" id="chat-audio-vol" min="0.05" max="0.9" step="0.05" value="${audioState.volume}" style="width:74px;" aria-label="Volumen de sonido relajante" />
-          <button class="btn btn--secondary btn--sm" id="chat-audio-stop" type="button">Pausar</button>
-        </div>
-      </div>
-
-      <div class="chat-messages" id="chat-messages-stream"></div>
-
-      ${
-        (session?.messages?.length || 0) <= 2
-          ? `
-        <div class="starter-prompts" id="starter-prompts">
-          ${activeSegment.prompts
+      <!-- Optional Discreet Session History Drawer (hidden until clicked) -->
+      <div class="consult-history-drawer" id="consult-history-drawer" hidden>
+        <div class="consult-history-title">Tus consultas anteriores</div>
+        <div class="consult-history-list">
+          ${state.sessions
             .map(
-              (p) => `<button class="starter-chip" type="button" data-prompt="${esc(p)}">${esc(p)}</button>`
+              (s) => `
+            <button type="button" class="consult-history-item ${s.id === session?.id ? 'active' : ''}" data-open-session="${esc(s.id)}">
+              <span>${esc(s.title)}</span>
+              <small>${s.messageCount || 1} mensajes</small>
+            </button>`
             )
             .join('')}
-        </div>`
-          : ''
-      }
-
-      <div class="chat-composer-wrap">
-        <div class="composer-meta-row">
-          <label class="mood-share-toggle">
-            <input type="checkbox" id="share-mood-checkbox" ${state.shareLatestMood ? 'checked' : ''} />
-            <span>Compartir mi último registro de ánimo${
-              state.moods[0] ? ` (${esc(state.moods[0].label)})` : ''
-            }</span>
-          </label>
-          <span id="chat-provider-pill">Motor: ${
-            state.aiStatus?.provider === 'gemini'
-              ? 'Google Gemini'
-              : state.aiStatus?.provider === 'openai'
-              ? 'OpenAI'
-              : 'Clínico Integrado'
-          }</span>
         </div>
+      </div>
 
-        <form id="chat-form" class="chat-form">
+      <!-- Spacious, Centered 1-on-1 Consultation Stream -->
+      <div class="consult-stream" id="chat-messages-stream"></div>
+
+      <!-- Simple, Effortless Pill Composer -->
+      <div class="consult-composer-bar">
+        <form id="chat-form" class="consult-form">
           <textarea
             id="chat-input"
-            class="chat-input"
+            class="consult-input"
             rows="1"
-            placeholder="Cuéntame cómo te sientes hoy… todo fluye a tu ritmo"
-            aria-label="Escribe tu mensaje"
+            placeholder="Cuéntame libremente cómo te sientes hoy…"
+            aria-label="Escribe tu mensaje para la Dra. Sofía"
           ></textarea>
-          <button class="btn btn--primary chat-send-btn" id="chat-send-btn" type="submit">
-            Enviar
+          <button class="consult-send-btn" id="chat-send-btn" type="submit" aria-label="Enviar mensaje">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
         </form>
       </div>
@@ -199,53 +130,33 @@ export function renderChatView(container, ctx) {
   const formEl = container.querySelector('#chat-form');
   const sendBtn = container.querySelector('#chat-send-btn');
 
-  function syncAudioBar() {
-    const st = soundEngine.getState();
-    const bar = container.querySelector('#chat-audio-bar');
-    const title = container.querySelector('#chat-audio-title');
-    if (bar) bar.hidden = !st.isPlaying;
-    if (title && st.currentTrack) title.textContent = st.currentTrack.title;
-    container.querySelectorAll('[data-play-sound]').forEach((btn) => {
-      const playingThis = st.currentId === btn.dataset.playSound;
-      btn.textContent = playingThis ? 'Pausar sonido' : 'Escuchar ahora';
-    });
-  }
-
   function renderMessages() {
-    const msgs = state.activeSession?.messages || [];
+    const currentMsgs = state.activeSession?.messages || [];
     const currentSoundId = soundEngine.getState().currentId;
+    const hasUserTurns = currentMsgs.some((m) => m.sender === 'user');
 
-    streamEl.innerHTML = msgs
+    const messagesHtml = currentMsgs
       .map((m) => {
         if (m.sender === 'user') {
           return `
-            <div class="msg-row msg-row--user">
-              <div class="msg-meta"><span>Tú</span> · <span>${formatTime(m.timestamp)}</span></div>
-              <div class="msg-bubble">${formatMessageText(m.text)}</div>
+            <div class="consult-turn consult-turn--user">
+              <div class="consult-bubble consult-bubble--user">${formatMessageText(m.text)}</div>
+              <span class="consult-time">${formatTime(m.timestamp)}</span>
             </div>
           `;
         }
 
         const isCrisis = m.agentId === 'crisis' || m.uiActions?.showCrisisCard;
-        const handoffHtml = m.handoffFrom
-          ? `<div class="handoff-divider"><span class="handoff-pill">Acompañamiento conectado → ${esc(
-              m.agentName
-            )} (${esc(m.agentRole)})</span></div>`
-          : '';
-
-        let actionsHtml = '';
-        const actions = [];
+        const extras = [];
 
         if (isCrisis) {
-          actions.push(`
-            <div class="inline-action-card inline-action-card--crisis">
-              <div>
-                <div class="inline-action-title">Atención inmediata y líneas gratuitas 24/7</div>
-                <div class="inline-action-sub">Conecta ahora con una persona real o solicita devolución urgente de Fundación Alma.</div>
-              </div>
-              <div class="crisis-card-actions">
-                <button class="btn btn--crisis btn--sm" type="button" data-open-sos="true">Ver líneas de emergencia y guardia</button>
-                <button class="btn btn--secondary btn--sm" type="button" data-go-directory="true">Ver psicólogos de guardia</button>
+          extras.push(`
+            <div class="consult-crisis-box">
+              <strong>Atención humana inmediata 24/7</strong>
+              <p>Si estás en peligro ahora mismo, llama gratis a tu línea local o solicita contacto prioritario con nuestra guardia.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                <button class="btn btn--crisis btn--sm" type="button" data-open-sos="true">Ver líneas de emergencia</button>
+                <button class="btn btn--secondary btn--sm" type="button" data-go-directory="true">Psicólogos de guardia</button>
               </div>
             </div>
           `);
@@ -253,99 +164,134 @@ export function renderChatView(container, ctx) {
 
         if (m.uiActions?.scriptureCard) {
           const sc = m.uiActions.scriptureCard;
-          actions.push(`
-            <div class="scripture-card">
-              <div class="scripture-kicker">Palabra de aliento · ${esc(sc.reference)}</div>
-              <div class="scripture-text">${esc(sc.text)}</div>
-              ${sc.reflection ? `<div class="scripture-note">${esc(sc.reflection)}</div>` : ''}
+          extras.push(`
+            <div class="consult-scripture">
+              <div class="consult-scripture-ref">${esc(sc.reference)}</div>
+              <div class="consult-scripture-text">${esc(sc.text)}</div>
             </div>
           `);
         }
 
+        const quickPills = [];
         if (m.uiActions?.recommendedExercise) {
           const ex = m.uiActions.recommendedExercise;
-          actions.push(`
-            <div class="inline-action-card inline-action-card--exercise">
-              <div>
-                <div class="inline-action-title">${esc(ex.title)} · ${esc(ex.duration)}</div>
-                <div class="inline-action-sub">${esc(ex.subtitle)}</div>
-              </div>
-              <button class="btn btn--primary btn--sm" type="button" data-launch-exercise="${esc(ex.id)}">
-                Iniciar ahora
-              </button>
-            </div>
-          `);
+          quickPills.push(
+            `<button type="button" class="consult-helper-pill" data-launch-exercise="${esc(ex.id)}">✦ ${esc(ex.title)} (${esc(ex.duration)})</button>`
+          );
         }
-
         if (m.uiActions?.recommendedSoundscape) {
           const snd = m.uiActions.recommendedSoundscape;
-          const isThisPlaying = currentSoundId === snd.id;
-          actions.push(`
-            <div class="inline-action-card inline-action-card--sound">
-              <div>
-                <div class="inline-action-title">${esc(snd.title)} · ${esc(snd.category)}</div>
-                <div class="inline-action-sub">${esc(snd.subtitle)}</div>
-              </div>
-              <button class="btn btn--secondary btn--sm" type="button" data-play-sound="${esc(snd.id)}">
-                ${isThisPlaying ? 'Pausar sonido' : 'Escuchar ahora'}
-              </button>
-            </div>
-          `);
+          const playing = currentSoundId === snd.id;
+          quickPills.push(
+            `<button type="button" class="consult-helper-pill ${playing ? 'active' : ''}" data-play-sound="${esc(snd.id)}">${playing ? '❚❚ Pausar' : '♪ Escuchar'}: ${esc(snd.title)}</button>`
+          );
         }
-
         if (m.uiActions?.offerHumanReferral && !isCrisis) {
-          actions.push(`
-            <div class="inline-action-card inline-action-card--human">
-              <div>
-                <div class="inline-action-title">¿Deseas acompañamiento de un psicólogo humano?</div>
-                <div class="inline-action-sub">Puedes agendar en Fundación Alma y elegir compartir un resumen anónimo.</div>
-              </div>
-              <button class="btn btn--warm btn--sm" type="button" data-go-directory="true">
-                Agendar cita
-              </button>
-            </div>
-          `);
+          quickPills.push(
+            `<button type="button" class="consult-helper-pill consult-helper-pill--warm" data-go-directory="true">Agendar con psicólogo humano</button>`
+          );
         }
 
-        if (actions.length) {
-          actionsHtml = `<div class="chat-action-stack">${actions.join('')}</div>`;
+        if (quickPills.length) {
+          extras.push(`<div class="consult-helper-row">${quickPills.join('')}</div>`);
         }
 
         return `
-          ${handoffHtml}
-          <div class="msg-row msg-row--agent ${isCrisis ? 'msg-row--crisis' : ''}">
-            <div class="msg-meta">
-              <span class="msg-agent-tag">${esc(m.agentName || 'Fundación Alma')}</span>
-              <span>· ${esc(m.agentRole || 'Agente IA')} · ${formatTime(m.timestamp)}</span>
-            </div>
-            <div class="msg-bubble">${formatMessageText(m.text)}</div>
-            ${actionsHtml}
+          <div class="consult-turn consult-turn--doc ${isCrisis ? 'consult-turn--crisis' : ''}">
+            <div class="consult-doc-label">Dra. Sofía · ${formatTime(m.timestamp)}</div>
+            <div class="consult-bubble consult-bubble--doc">${formatMessageText(m.text)}</div>
+            ${extras.join('')}
           </div>
         `;
       })
       .join('');
 
+    const startersHtml = !hasUserTurns
+      ? `
+        <div class="consult-starters" id="starter-prompts">
+          <div class="consult-starters-label">O si prefieres, toca un tema para iniciar la charla:</div>
+          <div class="consult-starters-grid">
+            ${EASY_STARTERS.map(
+              (item) => `
+              <button type="button" class="consult-starter-card" data-prompt="${esc(item.prompt)}">
+                <strong>${esc(item.title)}</strong>
+                <span>${esc(item.sub)}</span>
+              </button>`
+            ).join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+    streamEl.innerHTML = `<div class="consult-stream-inner">${messagesHtml}${startersHtml}</div>`;
     streamEl.scrollTop = streamEl.scrollHeight;
   }
 
   renderMessages();
 
-  // Audio bar controls
-  container.querySelector('#chat-audio-stop')?.addEventListener('click', () => {
-    soundEngine.stop();
-    syncAudioBar();
-  });
-  container.querySelector('#chat-audio-vol')?.addEventListener('input', (e) => {
-    soundEngine.setVolume(e.target.value);
+  // Calm background sound quick toggle right in header
+  container.querySelector('#consult-calm-audio-btn')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (soundEngine.getState().isPlaying) {
+      soundEngine.stop();
+      btn.classList.remove('active');
+      btn.textContent = '♪ Sonido calma';
+      showToast('Sonido de fondo pausado');
+    } else {
+      soundEngine.play('rain');
+      btn.classList.add('active');
+      btn.textContent = '❚❚ Sonido calma';
+      showToast('Lluvia suave activada en segundo plano');
+    }
   });
 
-  // Wire inline action cards via event delegation
+  // Optional session history drawer
+  const drawer = container.querySelector('#consult-history-drawer');
+  container.querySelector('#consult-history-toggle')?.addEventListener('click', () => {
+    if (drawer) drawer.hidden = !drawer.hidden;
+  });
+
+  container.querySelectorAll('[data-open-session]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        const loaded = await api.getSession(btn.dataset.openSession);
+        state.activeSession = loaded;
+        renderChatView(container, ctx);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // New consultation
+  container.querySelector('#new-chat-btn')?.addEventListener('click', async () => {
+    try {
+      const created = await api.createSession({ title: 'Nueva consulta' });
+      state.sessions.unshift({
+        id: created.id,
+        title: created.title,
+        activeAgentId: created.activeAgentId,
+        updatedAt: created.updatedAt,
+        messageCount: created.messages.length
+      });
+      state.activeSession = created;
+      renderChatView(container, ctx);
+      showToast('Nueva consulta iniciada');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  // Delegate clicks inside stream (starters, helper pills, SOS, directory)
   streamEl.addEventListener('click', (e) => {
-    const sosBtn = e.target.closest('[data-open-sos]');
-    if (sosBtn) return openSosModal();
+    const promptCard = e.target.closest('[data-prompt]');
+    if (promptCard) {
+      handleSend(promptCard.dataset.prompt);
+      return;
+    }
 
-    const dirBtn = e.target.closest('[data-go-directory]');
-    if (dirBtn) return navigate('directory');
+    if (e.target.closest('[data-open-sos]')) return openSosModal();
+    if (e.target.closest('[data-go-directory]')) return navigate('directory');
 
     const exBtn = e.target.closest('[data-launch-exercise]');
     if (exBtn) {
@@ -358,15 +304,20 @@ export function renderChatView(container, ctx) {
       const id = soundBtn.dataset.playSound;
       const wasPlaying = soundEngine.getState().currentId === id;
       soundEngine.play(id);
-      syncAudioBar();
-      showToast(wasPlaying ? 'Sonido relajante pausado' : 'Reproduciendo ambiente de calma mientras conversamos');
+      const hdrBtn = container.querySelector('#consult-calm-audio-btn');
+      if (hdrBtn) {
+        hdrBtn.classList.toggle('active', !wasPlaying);
+        hdrBtn.textContent = !wasPlaying ? '❚❚ Sonido calma' : '♪ Sonido calma';
+      }
+      renderMessages();
+      showToast(wasPlaying ? 'Audio pausado' : 'Ambiente relajante activado');
     }
   });
 
-  // Auto-grow textarea
+  // Auto-grow composer
   inputEl.addEventListener('input', () => {
     inputEl.style.height = 'auto';
-    inputEl.style.height = Math.min(inputEl.scrollHeight, 132) + 'px';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 128) + 'px';
   });
 
   inputEl.addEventListener('keydown', (e) => {
@@ -376,83 +327,27 @@ export function renderChatView(container, ctx) {
     }
   });
 
-  container.querySelector('#share-mood-checkbox')?.addEventListener('change', (e) => {
-    state.shareLatestMood = e.target.checked;
-  });
-
-  // Case segments switcher
-  container.querySelectorAll('[data-segment-select]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const seg = CASE_SEGMENTS.find((s) => s.id === btn.dataset.segmentSelect) || CASE_SEGMENTS[0];
-      state.activeCaseSegment = seg.id;
-      state.forcedAgentId = seg.agentId;
-      renderChatView(container, ctx);
-      showToast(`Segmento activo: ${seg.label}`);
-    });
-  });
-
-  // Session switcher
-  container.querySelector('#session-switcher')?.addEventListener('change', async (e) => {
-    try {
-      const loaded = await api.getSession(e.target.value);
-      state.activeSession = loaded;
-      renderChatView(container, ctx);
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  // New chat button
-  container.querySelector('#new-chat-btn')?.addEventListener('click', async () => {
-    try {
-      const created = await api.createSession({ agentId: state.forcedAgentId || 'triage' });
-      state.sessions.unshift({
-        id: created.id,
-        title: created.title,
-        activeAgentId: created.activeAgentId,
-        updatedAt: created.updatedAt,
-        messageCount: created.messages.length,
-        highestRisk: created.highestRisk
-      });
-      state.activeSession = created;
-      renderChatView(container, ctx);
-      showToast('Nueva conversación confidencial iniciada');
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  // Starter prompt chips
-  container.querySelectorAll('[data-prompt]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      inputEl.value = chip.dataset.prompt;
-      formEl.requestSubmit();
-    });
-  });
-
   async function handleSend(text) {
-    if (!text.trim() || !state.activeSession) return;
+    const clean = String(text || '').trim();
+    if (!clean || !state.activeSession) return;
 
     const optimisticUser = {
       id: 'temp-' + Date.now(),
       sender: 'user',
-      text,
+      text: clean,
       timestamp: new Date().toISOString()
     };
     state.activeSession.messages.push(optimisticUser);
     renderMessages();
 
-    const starterEl = container.querySelector('#starter-prompts');
-    if (starterEl) starterEl.remove();
-
+    const inner = streamEl.querySelector('.consult-stream-inner');
     const typingNode = document.createElement('div');
-    typingNode.className = 'msg-row msg-row--agent';
-    typingNode.id = 'typing-indicator';
+    typingNode.className = 'consult-turn consult-turn--doc';
     typingNode.innerHTML = `
-      <div class="msg-meta"><span class="msg-agent-tag">Fundación Alma</span> · escuchando y preparando tu respuesta…</div>
-      <div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+      <div class="consult-doc-label">Dra. Sofía está escribiendo…</div>
+      <div class="consult-bubble consult-bubble--doc"><div class="typing-dots"><span></span><span></span><span></span></div></div>
     `;
-    streamEl.appendChild(typingNode);
+    inner?.appendChild(typingNode);
     streamEl.scrollTop = streamEl.scrollHeight;
 
     inputEl.value = '';
@@ -461,24 +356,16 @@ export function renderChatView(container, ctx) {
 
     try {
       const res = await api.sendMessage(state.activeSession.id, {
-        text,
-        forcedAgentId: state.forcedAgentId,
-        shareLatestMood: state.shareLatestMood
+        text: clean,
+        shareLatestMood: true
       });
 
       state.activeSession = res.session;
       const idx = state.sessions.findIndex((s) => s.id === res.session.id);
       if (idx >= 0) {
         state.sessions[idx].title = res.session.title;
-        state.sessions[idx].activeAgentId = res.session.activeAgentId;
+        state.sessions[idx].messageCount = res.session.messages.length;
       }
-
-      if (res.fallbackReason) {
-        showToast(res.fallbackReason);
-      } else if (res.handoffOccurred && res.activeAgent) {
-        showToast(`Conectado con ${res.activeAgent.name} (${res.activeAgent.role})`);
-      }
-
       renderChatView(container, ctx);
     } catch (err) {
       typingNode.remove();
@@ -489,6 +376,10 @@ export function renderChatView(container, ctx) {
 
   formEl.addEventListener('submit', (e) => {
     e.preventDefault();
-    handleSend(inputEl.value.trim());
+    handleSend(inputEl.value);
   });
+
+  if (isFreshSession && window.innerWidth > 768) {
+    inputEl.focus();
+  }
 }

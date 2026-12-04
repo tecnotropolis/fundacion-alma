@@ -1,27 +1,27 @@
 /**
- * Full-featured client-side engine for Fundación Alma PWA.
- * Activates automatically when deployed as a static HTTPS PWA (e.g. GitHub Pages / CDN)
- * without a Node.js server, providing 100% of features offline & on mobile (Android/iOS/Web).
+ * Full-featured client-side stateful clinical consultation engine for Fundación Alma PWA.
+ * Conducts natural, progressive, empathetic 1-on-1 consultations with real memory
+ * (topic, people, symptoms, timeframe, never repeats questions) and optionally connects
+ * directly to Google Gemini / OpenAI when configured in the hidden Admin Panel.
  */
 
-const STORAGE_KEY = 'fundacion_alma_pwa_db_v1';
+const STORAGE_KEY = 'fundacion_alma_pwa_db_v2';
 const SESSION_USER_KEY = 'fundacion_alma_current_uid_v1';
 
 const DEFAULT_AGENTS = [
   {
     id: 'triage',
-    name: 'Sofía',
-    role: 'Recepción y Triaje',
-    shortRole: 'Triaje',
-    badgeColor: '#2F5D50',
+    name: 'Dra. Sofía',
+    role: 'Psicóloga IA · Fundación Alma',
+    shortRole: 'Consulta',
+    badgeColor: '#255346',
     tintColor: '#E9F1EE',
     enabled: true,
-    description:
-      'Primer punto de contacto cálido. Escucha tu situación inicial, evalúa señales de riesgo y te conecta con el agente especialista más adecuado o con un psicólogo humano.',
+    description: 'Consulta psicológica cálida, confidencial y profesional disponible 24/7.',
     greeting:
-      'Hola, soy Sofía, del equipo de recepción de Fundación Alma. Este es un espacio confidencial, seguro y sin juicios. ¿Cómo te sientes hoy y en qué te gustaría que te acompañemos?',
+      'Hola, soy la Dra. Sofía, de Fundación Alma. Este es tu espacio privado y sin juicios. Toma asiento y cuéntame con calma: ¿qué te trae hoy a consulta o cómo te has estado sintiendo?',
     systemPrompt:
-      'Eres Sofía, agente de recepción y triaje de Fundación Alma. Brinda una bienvenida cálida, humana y serena en español.'
+      'Eres la Dra. Sofía, psicóloga clínica profesional de Fundación Alma atendiendo una consulta individual real en español.'
   },
   {
     id: 'empathy',
@@ -31,12 +31,9 @@ const DEFAULT_AGENTS = [
     badgeColor: '#6B5B7B',
     tintColor: '#F2EFF6',
     enabled: true,
-    description:
-      'Acompañamiento centrado en la persona para momentos de tristeza, depresión, duelo, soledad o conversaciones profundas sobre tus vínculos y decisiones.',
-    greeting:
-      'Soy Clara. Estoy aquí para escucharte con calma y sin prisas. Puedes contarme lo que llevas cargando a tu propio ritmo.',
-    systemPrompt:
-      'Eres Clara, agente de escucha empática de Fundación Alma para tristeza, depresión, duelo y conflictos personales o de pareja que surjan naturalmente (nunca lo llames terapia de pareja).'
+    description: 'Acompañamiento para tristeza, depresión, duelo y vínculos personales.',
+    greeting: 'Hola, soy la Dra. Sofía, de Fundación Alma. Cuéntame con calma qué llevas cargando hoy.',
+    systemPrompt: 'Acompañamiento empático clínico para tristeza, depresión, duelo y relaciones.'
   },
   {
     id: 'anxiety',
@@ -46,42 +43,33 @@ const DEFAULT_AGENTS = [
     badgeColor: '#3B6E8C',
     tintColor: '#EAF2F7',
     enabled: true,
-    description:
-      'Especialista en regulación emocional, alto estrés, agotamiento laboral, insomnio y ansiedad aguda.',
-    greeting:
-      'Hola, soy Calma. Vamos a bajar un poco el ritmo juntos. Respira a tu paso y cuéntame qué estás sintiendo en tu cuerpo o en tu mente en este momento.',
-    systemPrompt:
-      'Eres Calma, especialista en manejo profesional de alto estrés, agotamiento y ansiedad de Fundación Alma.'
+    description: 'Regulación emocional para alto estrés, insomnio y ansiedad.',
+    greeting: 'Hola, soy la Dra. Sofía. Respira despacio y cuéntame qué estás sintiendo ahora.',
+    systemPrompt: 'Regulación emocional y manejo profesional de estrés y ansiedad.'
   },
   {
     id: 'cbt',
     name: 'Mente',
-    role: 'Ejercicios TCC',
+    role: 'Claridad y TCC',
     shortRole: 'TCC',
     badgeColor: '#A6633C',
     tintColor: '#F9EFEA',
     enabled: true,
-    description:
-      'Acompañamiento basado en Terapia Cognitivo-Conductual (TCC): identificar pensamientos automáticos, cuestionamiento socrático y claridad para decidir.',
-    greeting:
-      'Hola, soy Mente. Podemos ordenar juntos esos pensamientos que te están dando vueltas usando herramientas prácticas de Terapia Cognitivo-Conductual.',
-    systemPrompt:
-      'Eres Mente, agente de herramientas basadas en Terapia Cognitivo-Conductual (TCC) de Fundación Alma.'
+    description: 'Herramientas prácticas de Terapia Cognitivo-Conductual para decisiones y pensamientos.',
+    greeting: 'Hola, soy la Dra. Sofía. Ordenemos juntos lo que te está dando vueltas en la mente.',
+    systemPrompt: 'Herramientas TCC para pensamientos automáticos y decisiones claras.'
   },
   {
     id: 'crisis',
     name: 'Faro',
-    role: 'Protocolo de Crisis',
+    role: 'Protocolo de Seguridad',
     shortRole: 'Crisis',
     badgeColor: '#B83A3A',
     tintColor: '#FDF0F0',
     enabled: true,
-    description:
-      'Protocolo prioritario de contención inmediata ante ideas de autolesión, riesgo vital o crisis severa. Conecta al instante con líneas de emergencia y guardia clínica.',
-    greeting:
-      'Soy Faro, del protocolo de apoyo inmediato de Fundación Alma. No estás solo ni sola en este momento. Tu seguridad es lo más importante ahora mismo.',
-    systemPrompt:
-      'Eres Faro, protocolo de crisis y seguridad de Fundación Alma. Prioriza seguridad inmediata y ayuda humana.'
+    description: 'Protocolo prioritario de seguridad ante autolesión o riesgo vital.',
+    greeting: 'No estás solo ni sola en este momento. Tu seguridad es lo más importante ahora mismo.',
+    systemPrompt: 'Protocolo prioritario de contención y ayuda humana inmediata.'
   }
 ];
 
@@ -162,32 +150,34 @@ const PSYCHOLOGISTS = [
 const SCRIPTURES = {
   relationship: [
     { reference: 'Proverbios 15:1', text: '«La blanda respuesta quita la ira; mas la palabra áspera hace subir el furor.»', reflection: 'Hablar desde la calma abre puertas que la discusión en caliente suele cerrar.' },
-    { reference: 'Santiago 1:19', text: '«Todo hombre sea pronto para oír, tardo para hablar, tardo para airarse.»', reflection: 'Escuchar sin estar a la defensiva ayuda a llegar al verdadero fondo de lo que ambos sienten.' },
-    { reference: '1 Corintios 13:4-5', text: '«El amor es sufrido, es benigno... no busca lo suyo, no se irrita, no guarda rencor.»', reflection: 'Un recordatorio de cuidado mutuo, respeto y paciencia en los momentos difíciles de un vínculo.' }
+    { reference: 'Santiago 1:19', text: '«Todo hombre sea pronto para oír, tardo para hablar, tardo para airarse.»', reflection: 'Escuchar sin ponerse a la defensiva ayuda a llegar al verdadero fondo de lo que ambos sienten.' }
   ],
   depression: [
-    { reference: 'Salmo 34:18', text: '«Cercano está el Señor a los quebrantados de corazón; y salva a los contritos de espíritu.»', reflection: 'El dolor profundo no te aleja del cuidado ni del valor que tienes; mereces acompañamiento real.' },
-    { reference: 'Salmo 42:11', text: '«¿Por qué te abates, oh alma mía, y por qué te turbas dentro de mí? Espera en Dios...»', reflection: 'Incluso en los días más oscuros, esta temporada difícil no define toda tu historia.' }
+    { reference: 'Salmo 34:18', text: '«Cercano está el Señor a los quebrantados de corazón; y salva a los contritos de espíritu.»', reflection: 'El dolor profundo no disminuye tu valor; mereces acompañamiento real y cuidado.' },
+    { reference: 'Salmo 42:11', text: '«¿Por qué te abates, oh alma mía, y por qué te turbas dentro de mí? Espera en Dios...»', reflection: 'Esta temporada difícil no define toda tu historia.' }
   ],
   stress: [
-    { reference: 'Mateo 11:28', text: '«Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.»', reflection: 'Un recordatorio suave de que no tienes que sostener todas tus cargas sin pausa.' },
-    { reference: 'Filipenses 4:6-7', text: '«Por nada estéis afanosos... y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones.»', reflection: 'Entregar paso a paso lo que escapa a tu control ayuda a aliviar la presión interior.' }
+    { reference: 'Mateo 11:28', text: '«Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.»', reflection: 'No tienes que sostener todas tus cargas sin pausa.' },
+    { reference: 'Filipenses 4:6-7', text: '«Por nada estéis afanosos... y la paz de Dios guardará vuestros corazones y vuestros pensamientos.»', reflection: 'Soltar paso a paso lo que escapa a tu control alivia la presión interior.' }
   ],
   anxiety: [
     { reference: '1 Pedro 5:7', text: '«Echando toda vuestra ansiedad sobre Él, porque Él tiene cuidado de vosotros.»', reflection: 'No tienes que atravesar la incertidumbre en soledad.' },
-    { reference: 'Salmo 4:8', text: '«En paz me acostaré, y asimismo dormiré; porque solo tú, Señor, me haces vivir confiado.»', reflection: 'Palabra de quietud para noches de insomnio o preocupación.' }
+    { reference: 'Salmo 4:8', text: '«En paz me acostaré, y asimismo dormiré; porque solo tú, Señor, me haces vivir confiado.»', reflection: 'Una palabra de quietud para noches de preocupación.' }
   ],
   sadness: [
-    { reference: 'Salmo 147:3', text: '«Él sana a los quebrantados de corazón, y venda sus heridas.»', reflection: 'Sanar toma tiempo y cuidado gentil; tu tristeza merece ser acogida con ternura.' },
-    { reference: 'Salmo 23:4', text: '«Aunque ande en valle de sombra de muerte, no temeré mal alguno, porque tú estarás conmigo.»', reflection: 'Caminar acompañado hace más llevadero atravesar el duelo y la tristeza.' }
+    { reference: 'Salmo 147:3', text: '«Él sana a los quebrantados de corazón, y venda sus heridas.»', reflection: 'Sanar toma tiempo y ternura.' }
   ],
   cbt: [
-    { reference: 'Romanos 12:2', text: '«Transformaos por medio de la renovación de vuestro entendimiento.»', reflection: 'Renovar los pensamientos automáticos con verdad y compasión transforma cómo nos sentimos.' }
+    { reference: 'Romanos 12:2', text: '«Transformaos por medio de la renovación de vuestro entendimiento.»', reflection: 'Renovar los pensamientos con verdad y compasión transforma cómo nos sentimos.' }
   ]
 };
 
 function norm(s = '') {
-  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function hasAny(normalized, list) {
+  return list.some((k) => normalized.includes(k));
 }
 
 function uid(prefix = 'id') {
@@ -249,13 +239,13 @@ function createInitialLocalDb() {
 
 function loadDb() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('fundacion_alma_pwa_db_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
       return { ...createInitialLocalDb(), ...parsed };
     }
   } catch {
-    // Ignore corrupt local storage
+    // Ignore
   }
   const fresh = createInitialLocalDb();
   saveDb(fresh);
@@ -266,7 +256,7 @@ function saveDb(db) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch {
-    // Ignore storage quota errors
+    // Ignore
   }
 }
 
@@ -281,29 +271,37 @@ function sanitizeUser(u) {
   return { id: u.id, name: u.name, email: u.email, role: u.role || 'user', createdAt: u.createdAt };
 }
 
-function createWelcomeSession(user, agents) {
-  const triage = agents.find((a) => a.id === 'triage') || agents[0];
+function createWelcomeSession(user) {
   const firstName = (user?.name || '').split(/\s+/)[0];
   const now = new Date().toISOString();
   return {
     id: uid('alm'),
     userId: user.id,
-    title: 'Espacio de bienvenida',
+    title: 'Mi consulta',
     createdAt: now,
     updatedAt: now,
     activeAgentId: 'triage',
     highestRisk: 'low',
     signals: [],
+    clinicalState: {
+      topic: 'general',
+      people: [],
+      symptoms: [],
+      duration: null,
+      usedAngles: [],
+      toolsOffered: [],
+      turnCount: 0
+    },
     messages: [
       {
         id: uid('msg'),
         sender: 'agent',
-        agentId: triage.id,
-        agentName: triage.name,
-        agentRole: triage.role,
+        agentId: 'triage',
+        agentName: 'Dra. Sofía',
+        agentRole: 'Psicóloga IA · Fundación Alma',
         text: firstName
-          ? `Hola ${firstName}, soy Sofía, del equipo de recepción de Fundación Alma. Qué bueno tenerte aquí. Este es tu espacio confidencial, seguro y sin juicios. ¿Cómo te sientes hoy y en qué te gustaría que te acompañemos?`
-          : triage.greeting,
+          ? `Hola ${firstName}, soy la Dra. Sofía, de Fundación Alma. Qué bueno que te regalaste este espacio.\n\nToma asiento y respira con calma; todo lo que hablemos aquí es confidencial y sin juicios. Cuéntame con tus propias palabras: ¿qué te trae hoy a consulta o cómo te has estado sintiendo últimamente?`
+          : `Hola, soy la Dra. Sofía, de Fundación Alma. Este es tu espacio privado y sin juicios. Cuéntame con calma: ¿cómo te has estado sintiendo y qué te gustaría conversar hoy?`,
         timestamp: now,
         uiActions: {}
       }
@@ -311,79 +309,315 @@ function createWelcomeSession(user, agents) {
   };
 }
 
-function analyzeAndReply({ session, text, forcedAgentId, user, db }) {
+function updateClinicalContext(rawText, st) {
+  const n = norm(rawText);
+
+  if (hasAny(n, ['pareja', 'novio', 'novia', 'esposo', 'esposa', 'matrimonio', 'discutimos', 'peleamos', 'celos', 'infidelidad', 'separarnos', 'divorcio', 'mi relacion', 'nuestra relacion'])) {
+    st.topic = 'relationship';
+  } else if (hasAny(n, ['trabajo', 'jefe', 'oficina', 'empresa', 'sueldo', 'despido', 'laboral', 'burnout', 'negocio', 'clientes'])) {
+    st.topic = 'work_stress';
+  } else if (hasAny(n, ['duelo', 'murio', 'fallecio', 'perdida', 'luto'])) {
+    st.topic = 'grief';
+  } else if (hasAny(n, ['depres', 'sin ganas', 'vacio', 'no disfruto', 'todo me da igual', 'no quiero levantarme', 'desanimado', 'desanimada'])) {
+    st.topic = 'depression';
+  } else if (hasAny(n, ['ansied', 'panico', 'pecho apretado', 'taquicardia', 'me falta el aire', 'no puedo respirar', 'nervios', 'miedo constante'])) {
+    st.topic = 'anxiety';
+  } else if (hasAny(n, ['dormir', 'insomnio', 'madrugada', 'pesadillas', 'no descanso'])) {
+    st.topic = 'sleep';
+  } else if (hasAny(n, ['decision', 'decidir', 'no se que hacer', 'duda', 'elegir', 'cambiar de'])) {
+    st.topic = 'decision';
+  } else if (hasAny(n, ['triste', 'llorar', 'llorando', 'solo', 'sola', 'soledad', 'dolor'])) {
+    if (!st.topic || st.topic === 'general') st.topic = 'sadness';
+  } else if (hasAny(n, ['culpa', 'fracaso', 'no sirvo', 'autoestima', 'insegur', 'perfeccion', 'pensamientos'])) {
+    st.topic = 'self_esteem';
+  }
+
+  const peopleMap = [
+    ['mi pareja', 'tu pareja'],
+    ['mi esposo', 'tu esposo'],
+    ['mi esposa', 'tu esposa'],
+    ['mi novio', 'tu novio'],
+    ['mi novia', 'tu novia'],
+    ['mi jefe', 'tu jefe'],
+    ['mi mama', 'tu mamá'],
+    ['mi papa', 'tu papá'],
+    ['mis hijos', 'tus hijos'],
+    ['mi familia', 'tu familia']
+  ];
+  for (const [k, label] of peopleMap) {
+    if (n.includes(k) && !st.people.includes(label)) st.people.push(label);
+  }
+
+  const durMatch = n.match(/(\d+|varios|muchos|unos|pocos|hace)\s+(dias|semanas|meses|anos|horas)/);
+  if (durMatch) st.duration = durMatch[0];
+  else if (hasAny(n, ['desde hace tiempo', 'hace mucho', 'siempre'])) st.duration = 'desde hace bastante tiempo';
+
+  const symChecks = [
+    ['dormir', 'dificultad para dormir'],
+    ['insomnio', 'insomnio'],
+    ['pecho', 'opresión en el pecho'],
+    ['llorar', 'ganas de llorar'],
+    ['cansad', 'cansancio acumulado'],
+    ['agotad', 'agotamiento'],
+    ['culpa', 'culpa'],
+    ['soledad', 'sensación de soledad'],
+    ['vacio', 'sensación de vacío']
+  ];
+  for (const [k, label] of symChecks) {
+    if (n.includes(k) && !st.symptoms.includes(label)) st.symptoms.push(label);
+  }
+}
+
+async function callOptionalExternalLlm({ db, session, user, text }) {
+  const { provider, geminiApiKey, geminiModel, openaiApiKey, openaiModel, temperature } = db.aiConfig || {};
+  const allowScripture = user?.notificationPrefs?.includeSpiritualReflections !== false;
+  const sysPrompt = `Eres la Dra. Sofía, psicóloga clínica profesional de Fundación Alma atendiendo una consulta individual real en español con ${user?.name || 'el paciente'}.
+Conduce una conversación genuinamente humana, cálida, serena y profunda:
+1. Retoma detalles concretos de lo que acaba de decir; nunca repitas preguntas ni suenes robótica.
+2. Valida primero sus emociones, haz 1 pregunta clínica natural que ayude a profundizar, o entrega pasos prácticos claros cuando pida orientación.
+3. Si habla de problemas con su pareja, fluye con naturalidad sin llamarlo "terapia de pareja".
+4. ${allowScripture ? 'Solo cuando sea muy pertinente y reconfortante, puedes incluir brevemente un pasaje bíblico de esperanza.' : 'Mantén un enfoque puramente psicológico sin pasajes bíblicos.'}
+5. Responde en 2 a 3 párrafos breves y naturales.`;
+
+  const history = [...session.messages.slice(-10), { sender: 'user', text }];
+
+  if (provider === 'gemini' && geminiApiKey) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: history.map((m) => ({ role: m.sender === 'user' ? 'user' : 'model', parts: [{ text: m.text }] })),
+          generationConfig: { temperature: temperature ?? 0.55, maxOutputTokens: 550 }
+        })
+      }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (out) return out.trim();
+    }
+  }
+
+  if (provider === 'openai' && openaiApiKey) {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiApiKey}` },
+      body: JSON.stringify({
+        model: openaiModel || 'gpt-4o-mini',
+        temperature: temperature ?? 0.55,
+        max_tokens: 550,
+        messages: [
+          { role: 'system', content: sysPrompt },
+          ...history.map((m) => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }))
+        ]
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const out = data?.choices?.[0]?.message?.content;
+      if (out) return out.trim();
+    }
+  }
+  return null;
+}
+
+function runStatefulClinicalReply({ session, text, user }) {
+  if (!session.clinicalState) {
+    session.clinicalState = { topic: 'general', people: [], symptoms: [], duration: null, usedAngles: [], toolsOffered: [], turnCount: 0 };
+  }
+  const st = session.clinicalState;
+  st.turnCount += 1;
+
   const n = norm(text);
-  const isCrisis = /\b(suicid|matarme|quitarme la vida|no quiero vivir|autolesion|cortarme|me quiero morir|estoy en peligro)\b/.test(n);
-  const isRel = /(pareja|novio|novia|esposo|esposa|matrimonio|discutimos|peleamos|celos|infidelidad|no me escucha|separarnos|confianza)/.test(n);
-  const isAnx = /(ansied|panico|estres|pecho apretado|no puedo respirar|insomnio|no puedo dormir|agobiad|abrumad|nervios|tension)/.test(n);
-  const isCbt = /(pensamiento|rumiacion|culpa|fracaso|no sirvo|perfeccionismo|catastrofe|todo sale mal|tcc)/.test(n);
-  const isSad = /(triste|depres|llorar|soledad|solo|sola|vacio|duelo|perdida|desanim|agotad|sin ganas)/.test(n);
-  const wantsHuman = /(psicolog|terapeuta|cita|agendar|profesional|humano)/.test(n);
+  const firstName = (user?.name || '').trim().split(/\s+/)[0];
+  const nameCall = firstName ? `, ${firstName}` : '';
+  const allowScripture = user?.notificationPrefs?.includeSpiritualReflections !== false;
 
-  const prevAgent = session.activeAgentId || 'triage';
-  let targetId = prevAgent;
-  if (isCrisis) targetId = 'crisis';
-  else if (forcedAgentId) targetId = forcedAgentId;
-  else if (isRel || isSad) targetId = 'empathy';
-  else if (isAnx) targetId = 'anxiety';
-  else if (isCbt) targetId = 'cbt';
+  const isCrisis = /\b(suicid|matarme|quitarme la vida|acabar con mi vida|no quiero vivir|autolesion|cortarme|me quiero morir|estoy en peligro)\b/.test(n);
+  if (isCrisis) {
+    return {
+      isCrisis: true,
+      agentId: 'crisis',
+      agentName: 'Dra. Sofía · Protocolo de Seguridad',
+      agentRole: 'Atención Inmediata',
+      reply: `Gracias por animarte a decirme esto${nameCall}. Lamento muchísimo que el dolor se sienta tan abrumador en este instante, y quiero que sepas que no estás solo ni sola aquí.\n\nTu seguridad ahora mismo está por encima de cualquier otra cosa. Aquí debajo tienes acceso directo a líneas gratuitas de atención humana 24/7 y al equipo de guardia de Fundación Alma.\n\n¿Puedes contarme si ahora mismo estás en un lugar físicamente seguro o si hay alguna persona de confianza cerca de ti?`,
+      uiActions: { showCrisisCard: true, offerHumanReferral: true }
+    };
+  }
 
-  const agent = db.agents.find((a) => a.id === targetId && a.enabled) || db.agents[0];
-  const handoff = agent.id !== prevAgent;
-  const intro = handoff ? `Hola, soy ${agent.name}, del equipo de Fundación Alma. Estoy aquí contigo para acompañarte con calma.\n\n` : '';
+  updateClinicalContext(text, st);
+
+  const isGreeting = /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal|como estas|ola)[!.?\s]*$/.test(n);
+  const isThanks = hasAny(n, ['gracias', 'me siento mejor', 'me ayudo mucho', 'te agradezco', 'ya estoy mas tranquilo', 'ya estoy mas tranquila']);
+  const isAskingAdvice = hasAny(n, ['que hago', 'que debo hacer', 'que me recomiendas', 'como puedo', 'ayudame a', 'dame un consejo', 'que opinas', 'como salgo', 'como manejo']);
+  const wantsHuman = hasAny(n, ['psicolog', 'terapeuta', 'cita', 'agendar', 'profesional', 'humano']);
+  const isShort = n.split(' ').length <= 4;
+  const isBadShort = isShort && hasAny(n, ['mal', 'horrible', 'fatal', 'terrible', 'triste', 'cansado', 'cansada', 'estresado', 'estresada', 'ansioso', 'ansiosa', 'abrumado', 'abrumada']);
+  const isUncertain = isShort && hasAny(n, ['no se', 'ni idea', 'no lo se', 'creo que si', 'si', 'exacto', 'asi es', 'tal cual']);
+
+  const personRef = st.people.length ? st.people[st.people.length - 1] : null;
+  const durRef = st.duration ? ` (${st.duration})` : '';
+  const symRef = st.symptoms.length ? st.symptoms[st.symptoms.length - 1] : null;
+  const useAngle = (k) => { if (!st.usedAngles.includes(k)) st.usedAngles.push(k); };
 
   let reply = '';
   let recommendedExercise = null;
   let recommendedSoundscape = null;
   let scriptureCard = null;
+  let offerHumanReferral = false;
 
-  if (isCrisis || agent.id === 'crisis') {
-    reply = `Gracias por expresar algo tan difícil en este momento. Lamento profundamente que estés atravesando tanto dolor ahora mismo, y quiero que sepas que no tienes que cargarlo a solas.\n\nTu seguridad es lo más importante en este instante. Aquí abajo dejé acceso directo a líneas gratuitas 24/7 y al equipo de guardia de Fundación Alma.\n\n¿Puedes decirme si en este momento estás en un lugar seguro o si hay alguien de confianza cerca de ti?`;
+  if (isGreeting && st.turnCount <= 2) {
+    reply = `Hola${nameCall}, me alegra saludarte. Toma un segundo para acomodarte — este es tu espacio privado y vamos completamente a tu ritmo.\n\nCuéntame, ¿cómo ha estado tu día o qué te animó a iniciar esta consulta hoy?`;
+  } else if (isThanks) {
+    reply = `Me alegra mucho escucharte un poco más tranquilo${nameCall}. Darte permiso de hablar con honestidad sobre lo que sientes ya es un trabajo emocional muy valioso.\n\nCuando quieras puedes guardar una nota breve en tu Diario Emocional o volver a escribirme. ¿Hay algo más que quieras dejar sobre la mesa antes de cerrar por hoy?`;
+  } else if (isBadShort && !st.usedAngles.includes('short_bad')) {
+    useAngle('short_bad');
+    reply = `Siento que hoy esté siendo un día pesado${nameCall}. No hace falta tenerlo todo ordenado para empezar a hablar.\n\nSi pudieras señalar una sola cosa —algo que ocurrió hoy o un peso que vienes cargando desde hace días—, ¿qué es lo que más te está afectando en este momento?`;
   } else if (wantsHuman) {
-    reply = `Es un paso muy valioso buscar acompañamiento con un psicólogo profesional de Fundación Alma. Puedes agendar por videollamada, chat clínico o presencialmente, y decidir si adjuntas un resumen anónimo de esta charla.\n\nTe dejé abajo el acceso directo al directorio para elegir especialista y horario.`;
-  } else if (agent.id === 'anxiety' || isAnx) {
-    const insomnia = /(dormir|insomnio|noche|madrugada)/.test(n);
-    reply = `${intro}Escucho con claridad la tensión que estás sintiendo. Cuando la ansiedad o el alto estrés suben, tu sistema nervioso activa una alarma física real aunque no haya un peligro inmediato, y eso agota muchísimo.\n\nVamos paso a paso: te propongo iniciar ahora la **Respiración Guiada 4-7-8** y activar un sonido relajante justo aquí abajo mientras conversamos. ¿Dónde notas más esa tensión en tu cuerpo ahora mismo?`;
-    recommendedExercise = { id: 'breathing', title: 'Respiración Guiada 4-7-8', duration: '3 min', subtitle: 'Calma el sistema nervioso paso a paso' };
-    recommendedSoundscape = insomnia
-      ? { id: 'binaural', title: 'Ondas Theta · Descanso y Sueño', category: 'Frecuencia', subtitle: 'Pulso suave de 6 Hz para soltar la mente antes de dormir' }
-      : { id: 'ocean', title: 'Olas del Mar al Alba', category: 'Naturaleza', subtitle: 'Vaivén lento que acompaña tu respiración' };
-    scriptureCard = SCRIPTURES[insomnia ? 'anxiety' : 'stress'][0];
-  } else if (isRel) {
-    reply = `${intro}Es muy desgastante cuando las conversaciones con alguien que te importa terminan en distancia, silencios o discusiones repetidas. Muchas veces no se discute solo por el tema del día, sino por lo que duele debajo: sentir que no nos escuchan o que cargamos solos.\n\nSi miramos más allá de la última discusión, ¿qué es lo que realmente te habría gustado que tu pareja entendiera de ti? Podemos ensayar juntos una forma serena y directa de expresarlo desde lo que tú sientes, sin que la charla escale a reclamos.`;
-    recommendedSoundscape = { id: 'freq528', title: 'Frecuencia 528 Hz · Paz Interior', category: 'Frecuencia', subtitle: 'Acompañamiento suave para conversar con claridad' };
-    scriptureCard = SCRIPTURES.relationship[0];
-  } else if (agent.id === 'cbt' || isCbt) {
-    reply = `${intro}Cuando un pensamiento entra en bucle ocupa toda nuestra energía, pero un pensamiento automático no siempre es un hecho comprobado.\n\nDe lo que me compartes, ¿cuál es la frase exacta que tu mente está repitiendo ahora? Podemos examinar juntos qué evidencia real tiene a favor y en contra, o completar el **Registro de Pensamientos TCC** aquí abajo.`;
-    recommendedExercise = { id: 'cbt', title: 'Registro de Pensamientos TCC', duration: '5 min', subtitle: 'Ordena pensamientos automáticos con evidencia real' };
-    recommendedSoundscape = { id: 'freq432', title: 'Frecuencia 432 Hz · Calma Profunda', category: 'Frecuencia', subtitle: 'Silencia el ruido mental mientras ordenamos tus ideas' };
-    scriptureCard = SCRIPTURES.cbt[0];
-  } else if (agent.id === 'empathy' || isSad) {
-    const isDep = /(depres|sin ganas|vacio|desanim)/.test(n);
-    reply = isDep
-      ? `${intro}Siento mucho que estés cargando con un peso tan profundo. Cuando aparece el desánimo persistente o síntomas de depresión, incluso lo cotidiano cuesta el doble; eso no es falta de voluntad, sino un desgaste real que merece cuidado profesional.\n\nPara hoy, evita exigirte grandes metas y elige **un solo paso pequeño y compasivo**: hidratarte, respirar frente a una ventana o escribir una línea en tu Diario Emocional. ¿Desde hace cuánto vienes sintiendo este cansancio?`
-      : `${intro}Gracias por abrirte y compartir esto. Se nota que llevas tiempo sosteniendo algo pesado, y es completamente válido sentir tristeza o ganas de parar un momento.\n\nAquí no tienes que apresurarte ni fingir que estás bien. ¿Qué es lo que hoy se ha sentido más difícil de llevar?`;
-    recommendedSoundscape = { id: 'rain', title: 'Lluvia Suave en el Bosque', category: 'Naturaleza', subtitle: 'Ambiente sereno y acogedor mientras te desahogas' };
-    scriptureCard = SCRIPTURES[isDep ? 'depression' : 'sadness'][0];
+    reply = `Me parece una decisión muy cuidada buscar acompañamiento directo con un psicólogo de nuestro equipo${nameCall}. En Fundación Alma puedes elegir especialista por videollamada, chat clínico o presencial, y decidir si quieres llevar un resumen anónimo de esta consulta.\n\nTe dejo aquí abajo el acceso directo a la agenda. Mientras tanto, podemos definir qué objetivo principal te gustaría llevar a esa primera sesión.`;
+    offerHumanReferral = true;
+  } else if (isAskingAdvice) {
+    if (st.topic === 'relationship') {
+      reply = `Vamos a aterrizarlo en pasos concretos y cuidando tu paz${nameCall}. Cuando un vínculo atraviesa tensión${personRef ? ` con ${personRef}` : ''}, intentar resolverlo todo en una discusión suele desgastar más:\n\n1. **Clarifica tu necesidad central antes de hablar**: define en una frase qué necesitas realmente (ser escuchado, acuerdos claros, respeto o espacio).\n2. **Habla desde el "yo" en un momento sereno**: *"Cuando pasa X, yo me siento Y, y me ayudaría mucho que intentemos Z"*. Eso evita que la otra persona se cierre a la defensiva.\n3. **Observa hechos sostenidos**: date unos días para ver si hay disposición real de cuidado mutuo antes de decidir un cambio mayor.\n\n¿Quieres que ensayemos juntos exactamente cómo expresar lo que sientes?`;
+    } else if (st.topic === 'anxiety' || st.topic === 'work_stress' || st.topic === 'sleep') {
+      reply = `Cuando la tensión ya afecta tu cuerpo${symRef ? ` (${symRef})` : ''}, el primer paso clínico no es exigirte más, sino bajar la activación del sistema nervioso para recuperar claridad:\n\n1. **Pausa física de 3 minutos**: una respiración con exhalación larga (4-7-8) envía una señal directa de seguridad al sistema nervioso.\n2. **Vaciamiento mental**: anota solo **las 2 cosas** que sí dependen de ti hoy y pospón conscientemente el resto hasta mañana.\n3. **Corte de desconexión**: fija una hora hoy para soltar pendientes y pantallas al menos 45 minutos antes de dormir.\n\n¿Te gustaría hacer ahora una pausa breve de respiración o prefieres que ordenemos aquí mismo qué puedes soltar hoy?`;
+      if (!st.toolsOffered.includes('breathing')) {
+        recommendedExercise = { id: 'breathing', title: 'Respiración Guiada 4-7-8', duration: '3 min', subtitle: 'Calma el pulso y la tensión física' };
+        st.toolsOffered.push('breathing');
+      }
+      if (!st.toolsOffered.includes('sound')) {
+        recommendedSoundscape = st.topic === 'sleep'
+          ? { id: 'binaural', title: 'Ondas Theta · Descanso', category: 'Frecuencia', subtitle: 'Sonido suave para conciliar el sueño' }
+          : { id: 'ocean', title: 'Olas del Mar al Alba', category: 'Naturaleza', subtitle: 'Ambiente sereno mientras conversamos' };
+        st.toolsOffered.push('sound');
+      }
+    } else if (st.topic === 'depression' || st.topic === 'sadness') {
+      reply = `Cuando hay un desgaste emocional profundo${durRef}, exigirte grandes cambios suele generar más culpa. En consulta trabajamos paso a paso:\n\n1. **Una sola micro-acción compasiva hoy**: algo alcanzable en 5 minutos (ducharte con calma, tomar agua, salir unos minutos a la luz natural).\n2. **Un hilo de conexión**: escribe un mensaje breve a alguien de confianza, sin sentir que tienes que explicarlo todo.\n3. **Valoración profesional**: si este desánimo lleva más de dos semanas, agendar con un psicólogo de Fundación Alma te dará un acompañamiento continuo.\n\nDe estas opciones, ¿cuál sientes que hoy sí tendrías energía de intentar?`;
+      offerHumanReferral = true;
+    } else {
+      reply = `Para acompañarte con claridad sin respuestas genéricas${nameCall}, ordenemos esto en tres pasos:\n\n1. **Nombra el punto central** que hoy más te quita tranquilidad.\n2. **Separa lo que sí está en tus manos hoy** de lo que depende de otros.\n3. **Elige un único paso pequeño** para las próximas 24 horas.\n\nCuéntame qué decisión o situación concreta tienes enfrente y la analizamos juntos.`;
+    }
+  } else if (st.topic === 'relationship') {
+    if (!st.usedAngles.includes('rel_1')) {
+      useAngle('rel_1');
+      reply = `Gracias por abrir este tema con tanta sinceridad${nameCall}. Cuando algo se tensa o duele${personRef ? ` con ${personRef}` : ' en tu relación'}, termina afectando tu descanso y tu calma diaria.\n\nPara llegar al fondo sin quedarnos en la superficie: cuando ocurre esa discusión o esa distancia, ¿qué es lo que más te duele por debajo —sentir que no te escuchan, cansancio de repetir lo mismo o miedo a que el vínculo se desgaste?`;
+    } else if (!st.usedAngles.includes('rel_2')) {
+      useAngle('rel_2');
+      reply = `Escucho cuánto peso te deja sentir eso${symRef ? `, sumado a ${symRef}` : ''}. Muchas veces dos personas quedan atrapadas en un ciclo donde uno se cierra y el otro insiste desde el dolor, sin lograr escucharse de verdad.\n\nCuando has intentado hablar de esto${personRef ? ` con ${personRef}` : ''}, ¿cómo suele reaccionar y cómo terminas sintiéndote tú después?`;
+      if (allowScripture && !st.toolsOffered.includes('scripture')) {
+        scriptureCard = SCRIPTURES.relationship[0];
+        st.toolsOffered.push('scripture');
+      }
+    } else if (!st.usedAngles.includes('rel_3')) {
+      useAngle('rel_3');
+      reply = `Eso explica muy bien tu desgaste. No puedes controlar la reacción del otro, pero sí recuperar claridad sobre lo que tú necesitas y qué límites cuidan tu dignidad y tu paz.\n\nSi hoy pudieras expresarle una sola verdad honesta y serena —hablando desde cómo te sientes tú, sin reproches—, ¿qué frase te gustaría que escuchara? Escríbela aquí y la pulimos juntos.`;
+    } else {
+      reply = `Qué valioso ir poniendo esto en palabras tan claras${nameCall}. Fíjate cómo cambia tu claridad cuando miras el problema desde la calma y no desde la discusión en caliente.\n\n¿Qué decisión o conversación sientes que te daría mayor paz esta semana?`;
+      offerHumanReferral = st.turnCount >= 5;
+    }
+  } else if (st.topic === 'anxiety' || st.topic === 'work_stress' || st.topic === 'sleep') {
+    if (!st.usedAngles.includes('anx_1')) {
+      useAngle('anx_1');
+      reply = `Te escucho con mucha atención${nameCall}. Cuando el estrés o la ansiedad se sostienen${durRef}${symRef ? ` y se expresan con ${symRef}` : ''}, es totalmente comprensible sentirse saturado.\n\nPara entender bien tu momento: ¿esto empezó a subir por una situación puntual${personRef ? ` con ${personRef}` : ''}, o sientes que es una carga que vienes acumulando sin pausa?`;
+      if (!st.toolsOffered.includes('sound')) {
+        recommendedSoundscape = st.topic === 'sleep'
+          ? { id: 'binaural', title: 'Ondas Theta · Descanso', category: 'Frecuencia', subtitle: 'Sonido suave de fondo si deseas relajarte mientras hablamos' }
+          : { id: 'freq432', title: 'Frecuencia 432 Hz · Calma', category: 'Frecuencia', subtitle: 'Ambiente suave opcional mientras conversamos' };
+        st.toolsOffered.push('sound');
+      }
+    } else if (!st.usedAngles.includes('anx_2')) {
+      useAngle('anx_2');
+      reply = `Tiene muchísimo sentido que te sientas así con esa carga sostenida. Tu cuerpo ha estado en modo alerta demasiado tiempo, intentando anticiparlo todo incluso cuando necesitas descansar.\n\n¿En qué momento del día notas que esta ansiedad o presión se vuelve más fuerte, y qué pensamiento suele aparecer justo en ese instante?`;
+      if (!st.toolsOffered.includes('breathing')) {
+        recommendedExercise = { id: 'breathing', title: 'Respiración Guiada 4-7-8', duration: '3 min', subtitle: 'Calma el pulso en 4 ciclos guiados' };
+        st.toolsOffered.push('breathing');
+      }
+    } else if (!st.usedAngles.includes('anx_3')) {
+      useAngle('anx_3');
+      reply = `Entiendo muy bien ese patrón. Cuando el cansancio se suma a la exigencia, la mente nos hace creer que si soltamos algo aunque sea un poco, todo se va a caer.\n\nHagamos una pausa realista: de todo lo que hoy te presiona, ¿qué es lo único que de verdad requiere tu atención hoy, y qué te permitirías soltar hasta mañana?`;
+      if (allowScripture && !st.toolsOffered.includes('scripture')) {
+        scriptureCard = SCRIPTURES[st.topic === 'sleep' ? 'anxiety' : 'stress'][0];
+        st.toolsOffered.push('scripture');
+      }
+    } else {
+      reply = `Es un gran paso empezar a distinguir tus responsabilidades reales de la sobreexigencia${nameCall}. Descansar también es parte de poder decidir con lucidez.\n\n¿Qué pequeño acuerdo contigo mismo puedes sostener hoy para regalarte 20 minutos de calma real?`;
+      offerHumanReferral = st.turnCount >= 5;
+    }
+  } else if (st.topic === 'depression' || st.topic === 'sadness' || st.topic === 'grief') {
+    if (!st.usedAngles.includes('sad_1')) {
+      useAngle('sad_1');
+      reply = `Gracias por confiarme esto${nameCall}. Lamento mucho que estés atravesando un momento tan pesado${durRef}. Aquí no te voy a pedir que te fuerces a sonreír: lo que sientes merece ser escuchado con respeto.\n\nCuéntame a tu ritmo: ¿cómo han estado tu descanso y tu energía estos días, y hay alguien cercano que sepa cómo te sientes de verdad?`;
+    } else if (!st.usedAngles.includes('sad_2')) {
+      useAngle('sad_2');
+      reply = `Escucho el desgaste enorme de sostener eso cada día${symRef ? ` sintiendo ${symRef}` : ''}. Cuando el desánimo se prolonga, suele aparecer la autocrítica por no rendir igual, pero ese cansancio pide cuidado, no dureza.\n\nSi miras hacia adentro sin juzgarte, ¿qué pesa más hoy: un cambio o pérdida concreta, el agotamiento acumulado o sentir que lo cargas en soledad?`;
+      if (!st.toolsOffered.includes('sound')) {
+        recommendedSoundscape = { id: 'rain', title: 'Lluvia Suave en el Bosque', category: 'Naturaleza', subtitle: 'Sonido cálido opcional mientras conversamos' };
+        st.toolsOffered.push('sound');
+      }
+      if (allowScripture && !st.toolsOffered.includes('scripture')) {
+        scriptureCard = SCRIPTURES[st.topic === 'depression' ? 'depression' : 'sadness'][0];
+        st.toolsOffered.push('scripture');
+      }
+    } else if (!st.usedAngles.includes('sad_3')) {
+      useAngle('sad_3');
+      reply = `Gracias por ponerlo en palabras tan sinceras. A veces, en lugar de exigirnos estar bien de golpe, ayuda muchísimo concentrarnos solo en atravesar hoy con un poco más de compasión.\n\n¿Cuál sería un gesto muy pequeño de cuidado hacia ti hoy, y te gustaría además explorar una sesión con un psicólogo de Fundación Alma para acompañarte con continuidad?`;
+      offerHumanReferral = true;
+    } else {
+      reply = `Sigo aquí contigo${nameCall}. Poder hablar de esto sin esconderlo ya empieza a abrir un poco de aire en medio del peso.\n\n¿Cómo te sientes ahora después de conversarlo un rato, y qué necesitas para el resto de tu día?`;
+    }
+  } else if (st.topic === 'self_esteem' || st.topic === 'decision') {
+    if (!st.usedAngles.includes('dec_1')) {
+      useAngle('dec_1');
+      reply = `Es muy agotador cuando la mente entra en bucle dando vueltas sobre lo mismo sin encontrar claridad${nameCall}. Muchas veces el bloqueo viene del miedo a equivocarnos o a decepcionar a otros.\n\nCuéntame con tus palabras: ¿qué pensamiento o decisión concreta te quita más paz hoy, y qué es lo que más temes que ocurra?`;
+    } else if (!st.usedAngles.includes('dec_2')) {
+      useAngle('dec_2');
+      reply = `Qué importante poder nombrar ese miedo de frente; cuando lo miramos con calma deja de ser una nube difusa y podemos evaluarlo con objetividad.\n\nHagamos una pregunta clásica de consulta: si una persona a la que quieres profundamente estuviera exactamente en tu lugar hoy, ¿qué consejo honesto y compasivo le darías tú?`;
+      if (!st.toolsOffered.includes('cbt')) {
+        recommendedExercise = { id: 'cbt', title: 'Registro de Pensamientos TCC', duration: '5 min', subtitle: 'Ordena hechos y pensamientos en 4 pasos' };
+        st.toolsOffered.push('cbt');
+      }
+    } else {
+      reply = `Esa mirada que acabas de compartir tiene mucha más serenidad y verdad que la autocrítica inicial${nameCall}.\n\nCon esa claridad, ¿cuál sientes que sería el primer paso pequeño y realista para esta semana?`;
+      if (allowScripture && !st.toolsOffered.includes('scripture')) {
+        scriptureCard = SCRIPTURES.cbt[0];
+        st.toolsOffered.push('scripture');
+      }
+    }
+  } else if (isUncertain && st.turnCount > 1) {
+    reply = `Está completamente bien no tenerlo todo claro ahora mismo${nameCall}; para eso sirve conversar sin prisa.\n\nSi solo nombraras la emoción que hoy se siente más fuerte —por ejemplo cansancio, tristeza, enojo, confusión o ansiedad—, ¿cuál se acerca más a lo que estás viviendo?`;
+  } else if (!st.usedAngles.includes('gen_1')) {
+    useAngle('gen_1');
+    reply = `Gracias por compartir eso conmigo${nameCall}. Quiero escucharte bien y acompañarte con calma.\n\nPara comprender mejor tu situación, cuéntame un poco más: ¿qué ha estado pasando últimamente alrededor de esto y cómo te ha hecho sentir en tu día a día?`;
+  } else if (!st.usedAngles.includes('gen_2')) {
+    useAngle('gen_2');
+    reply = `Se nota que esto lleva ocupando bastante espacio en tu mente${durRef}. A veces sostenemos tanto en silencio que recién al ponerlo en palabras notamos cuánto nos estaba pesando.\n\nDe todo lo que me cuentas, ¿qué te gustaría abordar primero: aliviar cómo te sientes emocionalmente, ordenar una decisión o encontrar una mejor manera de manejar la situación?`;
   } else {
-    reply = `Gracias por escribir y darte este espacio en Fundación Alma. Recuerda que estoy aquí como apoyo confidencial 24/7 para orientarte y acompañarte.\n\nCuéntame un poco más a tu ritmo: ¿qué es lo que hoy ocupa más tu mente o tu corazón?`;
+    reply = `Te sigo escuchando con atención${nameCall}. Cada detalle que compartes ayuda a ver con más claridad qué necesitas cuidar ahora mismo.\n\n¿Qué pequeño cambio en tu semana te ayudaría a recuperar un poco más de alivio y tranquilidad?`;
+    offerHumanReferral = st.turnCount >= 6;
   }
 
-  const allowScripture = user?.notificationPrefs?.includeSpiritualReflections !== false;
-  if (!allowScripture) scriptureCard = null;
-
   return {
-    agent,
-    handoffOccurred: handoff,
-    previousAgentId: prevAgent,
-    isCrisis,
+    isCrisis: false,
+    agentId:
+      st.topic === 'anxiety' || st.topic === 'work_stress' || st.topic === 'sleep'
+        ? 'anxiety'
+        : st.topic === 'self_esteem' || st.topic === 'decision'
+        ? 'cbt'
+        : st.topic === 'general'
+        ? 'triage'
+        : 'empathy',
+    agentName: 'Dra. Sofía',
+    agentRole: 'Psicóloga IA · Fundación Alma',
     reply,
     uiActions: {
-      showCrisisCard: isCrisis,
+      showCrisisCard: false,
       recommendedExercise,
       recommendedSoundscape,
       scriptureCard,
-      offerHumanReferral: isCrisis || wantsHuman || session.messages.length >= 6
+      offerHumanReferral
     }
   };
 }
@@ -433,7 +667,7 @@ export const localEngine = {
       createdAt: now
     };
     db.users.unshift(user);
-    const sess = createWelcomeSession(user, db.agents);
+    const sess = createWelcomeSession(user);
     db.sessions.unshift(sess);
     db.notifications.unshift({
       id: uid('notif'),
@@ -463,7 +697,7 @@ export const localEngine = {
     if (!valid) throw new Error('Correo electrónico o contraseña incorrectos.');
 
     if (!db.sessions.some((s) => s.userId === user.id)) {
-      db.sessions.unshift(createWelcomeSession(user, db.agents));
+      db.sessions.unshift(createWelcomeSession(user));
       saveDb(db);
     }
     localStorage.setItem(SESSION_USER_KEY, user.id);
@@ -475,25 +709,12 @@ export const localEngine = {
     return { ok: true };
   },
 
-  async createSession({ agentId, title } = {}) {
+  async createSession({ title } = {}) {
     const db = loadDb();
     const user = getCurrentUser(db);
     if (!user) throw new Error('Inicia sesión primero.');
-    const agent = db.agents.find((a) => a.id === agentId) || db.agents[0];
-    const now = new Date().toISOString();
-    const s = {
-      id: uid('alm'),
-      userId: user.id,
-      title: title || `Sesión con ${agent.name}`,
-      createdAt: now,
-      updatedAt: now,
-      activeAgentId: agent.id,
-      highestRisk: 'low',
-      signals: [],
-      messages: [
-        { id: uid('msg'), sender: 'agent', agentId: agent.id, agentName: agent.name, agentRole: agent.role, text: agent.greeting, timestamp: now, uiActions: {} }
-      ]
-    };
+    const s = createWelcomeSession(user);
+    if (title) s.title = title;
     db.sessions.unshift(s);
     saveDb(db);
     return s;
@@ -506,28 +727,42 @@ export const localEngine = {
     return s;
   },
 
-  async sendMessage(sessionId, { text, forcedAgentId }) {
+  async sendMessage(sessionId, { text }) {
     const db = loadDb();
     const user = getCurrentUser(db);
     const session = db.sessions.find((s) => s.id === sessionId);
     if (!session || !user) throw new Error('Sesión no encontrada');
 
-    const res = analyzeAndReply({ session, text, forcedAgentId, user, db });
+    // Natural brief psychologist reading/typing cadence (650ms)
+    await new Promise((r) => setTimeout(r, 650));
+
+    const res = runStatefulClinicalReply({ session, text, user });
+
+    // Optional live Gemini / OpenAI call if admin configured an API key (never bypasses crisis safety)
+    let finalReply = res.reply;
+    if (!res.isCrisis && db.aiConfig?.provider && db.aiConfig.provider !== 'demo') {
+      try {
+        const llmText = await callOptionalExternalLlm({ db, session, user, text });
+        if (llmText) finalReply = llmText;
+      } catch {
+        // Gracefully keep stateful clinical reply
+      }
+    }
+
     const now = new Date().toISOString();
     const userMsg = { id: uid('msg'), sender: 'user', text, timestamp: now };
     const agentMsg = {
       id: uid('msg'),
       sender: 'agent',
-      agentId: res.agent.id,
-      agentName: res.agent.name,
-      agentRole: res.agent.role,
-      text: res.reply,
+      agentId: res.agentId,
+      agentName: res.agentName,
+      agentRole: res.agentRole,
+      text: finalReply,
       timestamp: new Date().toISOString(),
-      handoffFrom: res.handoffOccurred ? res.previousAgentId : null,
       uiActions: res.uiActions
     };
     session.messages.push(userMsg, agentMsg);
-    session.activeAgentId = res.agent.id;
+    session.activeAgentId = res.agentId;
     session.updatedAt = agentMsg.timestamp;
     if (session.messages.filter((m) => m.sender === 'user').length === 1) {
       session.title = text.length > 36 ? text.slice(0, 34) + '…' : text;
@@ -539,20 +774,26 @@ export const localEngine = {
         type: 'protocolo_crisis',
         severity: 'high',
         agentId: 'crisis',
-        summary: 'Protocolo Faro activado automáticamente en chat.',
+        summary: 'Protocolo de seguridad activado automáticamente en consulta.',
         contactHint: 'Líneas de ayuda mostradas en pantalla',
         status: 'pendiente',
         createdAt: agentMsg.timestamp
       });
     }
     saveDb(db);
-    return { session, userMessage: userMsg, agentMessage: agentMsg, handoffOccurred: res.handoffOccurred, activeAgent: res.agent };
+    return {
+      session,
+      userMessage: userMsg,
+      agentMessage: agentMsg,
+      handoffOccurred: false,
+      activeAgent: { id: res.agentId, name: res.agentName, role: res.agentRole }
+    };
   },
 
   async getSessionSummary(sessionId) {
     return {
       sessionCode: 'ALM-' + String(sessionId || '0000').slice(-4).toUpperCase(),
-      detectedThemes: ['Acompañamiento emocional confidencial'],
+      detectedThemes: ['Consulta psicológica confidencial'],
       recentMood: 'Registrado en la app'
     };
   },
@@ -737,6 +978,10 @@ export const localEngine = {
   async saveAdminConfig(payload) {
     const db = loadDb();
     if (payload.provider) db.aiConfig.provider = payload.provider;
+    if (payload.geminiModel) db.aiConfig.geminiModel = payload.geminiModel;
+    if (payload.openaiModel) db.aiConfig.openaiModel = payload.openaiModel;
+    if (payload.geminiApiKey) db.aiConfig.geminiApiKey = payload.geminiApiKey;
+    if (payload.openaiApiKey) db.aiConfig.openaiApiKey = payload.openaiApiKey;
     if (payload.temperature !== undefined) db.aiConfig.temperature = payload.temperature;
     if (Array.isArray(payload.agents)) {
       for (const inc of payload.agents) {
@@ -749,6 +994,6 @@ export const localEngine = {
   },
 
   async testProvider() {
-    return { ok: true, message: 'Motor Clínico Integrado de Fundación Alma operativo en modo PWA.' };
+    return { ok: true, message: 'Motor Clínico de Dra. Sofía (Fundación Alma) listo y operativo.' };
   }
 };

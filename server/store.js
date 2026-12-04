@@ -50,14 +50,14 @@ export function createWelcomeSessionForUser(user, agents = DEFAULT_AGENTS) {
   const triageAgent = agents.find((a) => a.id === 'triage') || agents[0];
   const firstName = (user?.name || '').trim().split(/\s+/)[0];
   const greeting = firstName
-    ? `Hola ${firstName}, soy Sofía, del equipo de recepción de Fundación Alma. Qué bueno tenerte aquí. Este es tu espacio confidencial, seguro y sin juicios. ¿Cómo te sientes hoy y en qué te gustaría que te acompañemos?`
-    : triageAgent.greeting;
+    ? `Hola ${firstName}, soy la Dra. Sofía, de Fundación Alma. Qué bueno que te regalaste este espacio.\n\nToma asiento y respira con calma; todo lo que hablemos aquí es confidencial y sin juicios. Cuéntame con tus propias palabras: ¿qué te trae hoy a consulta o cómo te has estado sintiendo últimamente?`
+    : `Hola, soy la Dra. Sofía, de Fundación Alma. Este es tu espacio privado y sin juicios. Cuéntame con calma: ¿cómo te has estado sintiendo y qué te gustaría conversar hoy?`;
 
   const now = new Date().toISOString();
   return {
-    id: 'ash-' + crypto.randomUUID().slice(0, 10),
+    id: 'alm-' + crypto.randomUUID().slice(0, 10),
     userId: user ? user.id : null,
-    title: 'Espacio de bienvenida',
+    title: 'Mi consulta',
     createdAt: now,
     updatedAt: now,
     activeAgentId: triageAgent.id,
@@ -68,8 +68,8 @@ export function createWelcomeSessionForUser(user, agents = DEFAULT_AGENTS) {
         id: crypto.randomUUID(),
         sender: 'agent',
         agentId: triageAgent.id,
-        agentName: triageAgent.name,
-        agentRole: triageAgent.role,
+        agentName: 'Dra. Sofía',
+        agentRole: 'Psicóloga IA · Fundación Alma',
         text: greeting,
         timestamp: now,
         uiActions: {

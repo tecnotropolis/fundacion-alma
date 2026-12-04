@@ -285,6 +285,7 @@ app.post('/api/sessions/:id/messages', async (req, res) => {
     const result = await processUserMessage({
       session,
       userText,
+      userName: user.name,
       forcedAgentId,
       shareLatestMood,
       latestMood,
